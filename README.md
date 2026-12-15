@@ -290,6 +290,36 @@ Set `FXMACRODATA_API_KEY` (or `FXMD_API_KEY`) to access protected data, or pass
 returns the pair's catalogue, filtered release calendars and announcements, and FX data.
 The same helper is available to agents as the MCP tool `fxmacrodata_macro_context`.
 
+## AssetFeed mentions
+
+`add_mentions_column` adds a `mentions` column with the daily number of mentions of a coin
+(from the [AssetFeed](https://assetfeed.com) `get_chart_data` API) to a Polars dataframe, so a
+strategy can use it in its rules. Set `ASSETFEED_API_KEY`, or pass a `client=AssetFeedClient(api_key=...)`.
+
+```python
+from fast_trade import run_backtest, add_mentions_column
+
+df = add_mentions_column(df, "BTC", days=90)  # df: OHLCV with a UTC `date` column
+result = run_backtest(strategy, df=df)
+```
+
+```yaml
+datapoints:
+  - name: mentions
+    transformer: column
+    args: [mentions]
+enter:
+  - [mentions, ">", 200]
+exit:
+  - [mentions, "<", 100]
+```
+
+The data is daily (UTC), so every bar of a day carries that day's count. Days the API does not
+cover (older than `days`) are null and never give a signal. `days` is one of 3, 7, 14, 30, 90,
+180 or 365, up to the longest window of your plan. A day's count is only complete when the day
+ends, so on intraday bars pass `lag_days=1` to give each bar the previous day's count. Keep
+`freq` equal to the bar size of the dataframe, as with any `column` datapoint.
+
 ## Output
 
 The output is a dictionary. The summary covers the inputs and performance of the model. The `df` is a Polars DataFrame with all simulation data (including a `date` column). The `trade_df` is a subset of `df` with only rows where an event occurred. The `backtest` object is also returned with details of how the backtest was run.
