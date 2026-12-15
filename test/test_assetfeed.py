@@ -303,3 +303,60 @@ def test_mentions_column_drives_yaml_style_rules_in_a_backtest():
     entries = result["df"].filter(pl.col("action") == "e")
     assert entries.height >= 1
     assert entries["date"].min() >= datetime.datetime(2026, 1, 2)
+
+
+def test_incomplete_current_day_is_dropped_by_default():
+    df = hourly_df(datetime.datetime(2026, 1, 1), 72)
+    stub = StubClient(
+        daily_frame(
+            [
+                (datetime.date(2026, 1, 1), 10.0),
+                (datetime.date(2026, 1, 2), 30.0),
+                (datetime.date(2026, 1, 3), 4.0),  # today: counted so far only
+            ]
+        )
+    )
+
+    with mock.patch("fast_trade.assetfeed._utc_today", return_value=datetime.date(2026, 1, 3)):
+        out = add_mentions_column(df, "BTC", client=stub)
+
+    assert out["mentions"].to_list() == [10.0] * 24 + [30.0] * 24 + [None] * 24
+
+
+def test_include_today_keeps_the_incomplete_day():
+    df = hourly_df(datetime.datetime(2026, 1, 1), 72)
+    stub = StubClient(
+        daily_frame(
+            [
+                (datetime.date(2026, 1, 1), 10.0),
+                (datetime.date(2026, 1, 2), 30.0),
+                (datetime.date(2026, 1, 3), 4.0),
+            ]
+        )
+    )
+
+    with mock.patch("fast_trade.assetfeed._utc_today", return_value=datetime.date(2026, 1, 3)):
+        out = add_mentions_column(df, "BTC", include_today=True, client=stub)
+
+    assert out["mentions"].to_list() == [10.0] * 24 + [30.0] * 24 + [4.0] * 24
+
+
+def test_lag_does_not_carry_the_incomplete_day_onto_tomorrow():
+    # with lag_days=1 today's partial count would land on tomorrow's bars
+    df = hourly_df(datetime.datetime(2026, 1, 2), 48)
+    stub = StubClient(
+        daily_frame([(datetime.date(2026, 1, 2), 30.0), (datetime.date(2026, 1, 3), 4.0)])
+    )
+
+    with mock.patch("fast_trade.assetfeed._utc_today", return_value=datetime.date(2026, 1, 3)):
+        out = add_mentions_column(df, "BTC", lag_days=1, client=stub)
+
+    assert out["mentions"].to_list() == [None] * 24 + [30.0] * 24
+
+
+def test_utc_today_is_a_plain_date():
+    from fast_trade.assetfeed import _utc_today
+
+    today = _utc_today()
+    assert type(today) is datetime.date
+    assert abs((today - datetime.datetime.now(datetime.timezone.utc).date()).days) <= 1

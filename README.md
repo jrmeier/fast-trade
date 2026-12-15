@@ -316,9 +316,11 @@ exit:
 
 The data is daily (UTC), so every bar of a day carries that day's count. Days the API does not
 cover (older than `days`) are null and never give a signal. `days` is one of 3, 7, 14, 30, 90,
-180 or 365, up to the longest window of your plan. A day's count is only complete when the day
-ends, so on intraday bars pass `lag_days=1` to give each bar the previous day's count. Keep
-`freq` equal to the bar size of the dataframe, as with any `column` datapoint.
+180 or 365, up to the longest window of your plan. The API counts the current UTC day up to
+now, so that last, incomplete day is dropped and today's bars stay null; pass
+`include_today=True` to keep it. A day's count is also only known when the day ends, so on
+intraday bars pass `lag_days=1` to give each bar the previous day's count. Keep `freq` equal
+to the bar size of the dataframe, as with any `column` datapoint.
 
 ## Output
 

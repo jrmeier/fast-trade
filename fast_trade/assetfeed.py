@@ -1,3 +1,4 @@
+import datetime
 import json
 import os
 from typing import Any, Dict, List, Mapping, Optional
@@ -137,6 +138,10 @@ class AssetFeedClient:
         return _mentions_frame(data.get("series"))
 
 
+def _utc_today() -> datetime.date:
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
 def _mentions_frame(series: Any) -> pl.DataFrame:
     if not isinstance(series, list):
         raise RuntimeError("AssetFeed response had no mentions series")
@@ -162,6 +167,7 @@ def add_mentions_column(
     asset_class: str = "crypto",
     days: int = 90,
     lag_days: int = 0,
+    include_today: bool = False,
     column: str = MENTIONS_COL,
     client: Optional[AssetFeedClient] = None,
 ) -> pl.DataFrame:
@@ -171,6 +177,10 @@ def add_mentions_column(
     and the column can be used in ``enter``/``exit`` rules like any other
     column. Bars on days the series does not cover (older than ``days``) are
     null and never produce a signal.
+
+    The API counts the current UTC day up to now, so its last point is
+    incomplete and would change from one call to the next. It is dropped by
+    default, which leaves today's bars null; ``include_today=True`` keeps it.
 
     The count of a day is only complete once the day is over. On intraday bars
     ``lag_days=0`` lets early bars see the whole day's count, so use
@@ -183,6 +193,7 @@ def add_mentions_column(
     asset_class: AssetFeed asset class, ``"crypto"`` by default
     days: window to fetch, one of 3, 7, 14, 30, 90, 180 or 365 (limited by the plan)
     lag_days: shift the counts this many days forward before joining
+    include_today: keep the incomplete count of the current UTC day (dropped by default)
     column: name of the new column
     client: optional AssetFeedClient, built from ``ASSETFEED_API_KEY`` when omitted
 
@@ -195,6 +206,8 @@ def add_mentions_column(
 
     client = client or AssetFeedClient()
     daily = client.mentions(identifier, asset_class=asset_class, days=days)
+    if not include_today:
+        daily = daily.filter(pl.col(DATE_COL) < _utc_today())
     daily = daily.with_columns(
         (pl.col(DATE_COL) + pl.duration(days=lag_days)).alias("_mentions_day")
     ).select("_mentions_day", pl.col(MENTIONS_COL).alias(column))
