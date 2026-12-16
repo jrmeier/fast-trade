@@ -1,0 +1,221 @@
+import datetime
+import json
+import os
+from typing import Any, Dict, List, Mapping, Optional
+import urllib.error
+import urllib.parse
+import urllib.request
+
+import polars as pl
+
+from .utils import DATE_COL, ensure_date_column
+
+
+Params = Mapping[str, Any]
+
+MENTIONS_COL = "mentions"
+
+
+class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Refuse redirects so the X-Api-Token header is never sent to another URL."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _urlopen(request: urllib.request.Request, timeout: float):
+    # A 3xx response surfaces as urllib.error.HTTPError instead of being followed.
+    return urllib.request.build_opener(_NoRedirectHandler).open(request, timeout=timeout)
+
+
+def _check_api_key(api_key: str) -> None:
+    # http.client echoes a bad header value in its error, so never pass one through.
+    if any(not "!" <= char <= "~" for char in api_key):
+        raise RuntimeError("AssetFeed API key contains whitespace or other invalid characters.")
+
+
+class AssetFeedClient:
+    """REST client for AssetFeed chart data (daily mentions, sentiment index, price)."""
+
+    DEFAULT_BASE_URL = "https://api.assetfeed.com/api/v2/"
+
+    def __init__(
+        self,
+        api_key: Optional[str] = None,
+        base_url: str = DEFAULT_BASE_URL,
+        timeout: int = 30,
+    ) -> None:
+        self.api_key = (api_key or os.getenv("ASSETFEED_API_KEY") or "").strip()
+        self.base_url = base_url.rstrip("/") + "/"
+        self.timeout = timeout
+
+    def require_api_key(self) -> None:
+        if self.api_key:
+            return
+        raise RuntimeError(
+            "AssetFeed API key required. Set ASSETFEED_API_KEY, "
+            "or pass api_key=... when creating AssetFeedClient."
+        )
+
+    def request(
+        self,
+        path: str,
+        params: Optional[Params] = None,
+        timeout: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        self.require_api_key()
+        _check_api_key(self.api_key)
+
+        query = dict(params or {})
+        url = urllib.parse.urljoin(self.base_url, path.lstrip("/"))
+        if query:
+            url = url + "?" + urllib.parse.urlencode(query)
+
+        headers = {"Accept": "application/json", "X-Api-Token": self.api_key}
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with _urlopen(req, timeout=timeout or self.timeout) as resp:
+                payload = resp.read().decode("utf-8")
+        except urllib.error.HTTPError as exc:
+            body = exc.read().decode("utf-8", errors="replace")
+            raise RuntimeError(
+                f"AssetFeed request failed with HTTP {exc.code}: {body}"
+            ) from exc
+        except urllib.error.URLError as exc:
+            raise RuntimeError(
+                f"AssetFeed request failed for {url}: {exc.reason}"
+            ) from exc
+        except TimeoutError as exc:
+            raise RuntimeError(
+                f"AssetFeed request timed out for {url}"
+            ) from exc
+
+        try:
+            data = json.loads(payload)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError(
+                f"AssetFeed response was not valid JSON for {url}: {exc.msg}"
+            ) from exc
+        if not isinstance(data, dict):
+            raise RuntimeError(f"AssetFeed response for {url} was not a JSON object")
+        if data.get("success") is False:
+            error = data.get("error")
+            error = error if isinstance(error, dict) else {}
+            raise RuntimeError(
+                f"AssetFeed request failed for {url}: "
+                f"{error.get('code', 'error')}: {error.get('message', 'no message')}"
+            )
+        return data
+
+    def chart_data(
+        self,
+        asset_class: str,
+        identifier: str,
+        kind: str,
+        days: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Return the ``data`` object of ``GET get_chart_data`` (series, unit, days, ...)."""
+        params: Dict[str, Any] = {
+            "class": asset_class,
+            "identifier": identifier,
+            "kind": kind,
+        }
+        if days is not None:
+            params["days"] = days
+        data = self.request("get_chart_data", params).get("data")
+        if not isinstance(data, dict):
+            raise RuntimeError("AssetFeed response had no data object")
+        return data
+
+    def mentions(
+        self,
+        identifier: str,
+        asset_class: str = "crypto",
+        days: int = 90,
+    ) -> pl.DataFrame:
+        """Daily mentions of an asset as a frame with a ``date`` (pl.Date) and ``mentions`` column."""
+        data = self.chart_data(asset_class, identifier, "mentions", days)
+        return _mentions_frame(data.get("series"))
+
+
+def _utc_today() -> datetime.date:
+    return datetime.datetime.now(datetime.timezone.utc).date()
+
+
+def _mentions_frame(series: Any) -> pl.DataFrame:
+    if not isinstance(series, list):
+        raise RuntimeError("AssetFeed response had no mentions series")
+
+    dates: List[str] = []
+    values: List[Optional[float]] = []
+    for row in series:
+        if not isinstance(row, dict) or not isinstance(row.get("date"), str):
+            raise RuntimeError("AssetFeed mentions series has a malformed row")
+        value = row.get("value")
+        dates.append(row["date"])
+        values.append(float(value) if isinstance(value, (int, float)) else None)
+
+    return pl.DataFrame(
+        {DATE_COL: dates, MENTIONS_COL: values},
+        schema={DATE_COL: pl.String, MENTIONS_COL: pl.Float64},
+    ).with_columns(pl.col(DATE_COL).str.to_date("%Y-%m-%d"))
+
+
+def add_mentions_column(
+    df: pl.DataFrame,
+    identifier: str,
+    asset_class: str = "crypto",
+    days: int = 90,
+    lag_days: int = 0,
+    include_today: bool = False,
+    column: str = MENTIONS_COL,
+    client: Optional[AssetFeedClient] = None,
+) -> pl.DataFrame:
+    """Add the daily AssetFeed mention count of a coin to ``df`` as a column.
+
+    The count is daily (UTC), so every bar of a day carries that day's value
+    and the column can be used in ``enter``/``exit`` rules like any other
+    column. Bars on days the series does not cover (older than ``days``) are
+    null and never produce a signal.
+
+    The API counts the current UTC day up to now, so its last point is
+    incomplete and would change from one call to the next. It is dropped by
+    default, which leaves today's bars null; ``include_today=True`` keeps it.
+
+    The count of a day is only complete once the day is over. On intraday bars
+    ``lag_days=0`` lets early bars see the whole day's count, so use
+    ``lag_days=1`` to give each bar the previous day's count instead.
+
+    Parameters
+    ----------
+    df: DataFrame with a ``date`` column (UTC)
+    identifier: asset identifier AssetFeed knows, e.g. ``"BTC"``
+    asset_class: AssetFeed asset class, ``"crypto"`` by default
+    days: window to fetch, one of 3, 7, 14, 30, 90, 180 or 365 (limited by the plan)
+    lag_days: shift the counts this many days forward before joining
+    include_today: keep the incomplete count of the current UTC day (dropped by default)
+    column: name of the new column
+    client: optional AssetFeedClient, built from ``ASSETFEED_API_KEY`` when omitted
+
+    Returns
+    -------
+    df, the same frame with a Float64 ``column`` added
+    """
+    if lag_days < 0:
+        raise ValueError("lag_days must be 0 or greater, a negative lag would look ahead")
+
+    client = client or AssetFeedClient()
+    daily = client.mentions(identifier, asset_class=asset_class, days=days)
+    if not include_today:
+        daily = daily.filter(pl.col(DATE_COL) < _utc_today())
+    daily = daily.with_columns(
+        (pl.col(DATE_COL) + pl.duration(days=lag_days)).alias("_mentions_day")
+    ).select("_mentions_day", pl.col(MENTIONS_COL).alias(column))
+
+    df = ensure_date_column(df).drop(column, strict=False)
+    return (
+        df.with_columns(pl.col(DATE_COL).dt.date().alias("_mentions_day"))
+        .join(daily.unique("_mentions_day"), on="_mentions_day", how="left")
+        .drop("_mentions_day")
+        .sort(DATE_COL)
+    )
