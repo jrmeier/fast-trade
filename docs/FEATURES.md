@@ -1,6 +1,6 @@
 # Feature Matrix
 
-Current surface area for `fast-trade` `3.0.0`. Use this table to see what exists in the CLI, what is exposed on the MCP server, and what changed since earlier PyPI releases. Dataframes throughout are Polars (`pl.DataFrame` with a `date` column).
+This checkout includes `3.0.0` and the changes marked unreleased. Use this table to see what exists in the CLI, what is exposed on the MCP server, and what changed since earlier PyPI releases. Dataframes throughout are Polars (`pl.DataFrame` with a `date` column).
 
 | Feature | CLI | MCP tool | Since | Notes |
 |---------|-----|----------|-------|-------|
@@ -10,7 +10,7 @@ Current surface area for `fast-trade` `3.0.0`. Use this table to see what exists
 | List assets | `ft assets` | `assets`, `list_assets` | stable | `list_assets` returns a plain list helper |
 | Run backtest | `ft backtest` | `backtest` | stable | |
 | Browse saved backtests | `ft backtests` | `backtests` | stable | |
-| [Swing research](SWING_RESEARCH.md) | `ft research run/study/discover/scan` | `research_run`, `research_study`, `research_discover`, `research_scan` | unreleased | Local daily data, walk-forward selection and latest-close screening |
+| [Swing research](SWING_RESEARCH.md) | `ft research run/study/discover/scan` | `research_run`, `research_study`, `research_discover`, `research_scan` | unreleased | Shortcuts `ft discover` and `ft scan` use the same research tools |
 | Experiment history | `ft research list/show/search/compare/leaderboard/failures` | `research_list`, `research_show`, `research_search`, `research_compare`, `research_leaderboard`, `research_failures` | unreleased | SQLite metadata and verified Parquet results |
 | Experiment replay | `ft research reproduce/refresh` | `research_reproduce`, `research_refresh` | unreleased | Verify prior results or run once for changed inputs |
 | Migrate saved backtests | `ft migrate_backtests` | `migrate_backtests` | stable | sqlite/json → parquet/yml |
@@ -18,7 +18,7 @@ Current surface area for `fast-trade` `3.0.0`. Use this table to see what exists
 | Validate strategy | `ft validate` | `validate` | stable | |
 | Tail portfolio logs | `ft logs --name <NAME>` | `logs`, `tail_log` | stable | Portfolio JSONL only; `tail_log` reads directly |
 | Update archive | `ft update_archive` | `update_archive` | stable | |
-| PyGAD evolver | `ft evolve` | `evolve` | 2.0.0 | |
+| PyGAD evolver | `ft evolve` | `evolve` | 2.0.0 | Optimize a backtest strategy and save the winner under `archive://ml/` |
 | Regime train | `ft regime_train` | `regime_train` | 2.0.0 | |
 | Regime apply | `ft regime_apply` | `regime_apply` | 2.0.0 | Full-sequence labels; use the forward-filter API for historical trading decisions |
 | Paper portfolio start | `ft portfolio start` | `portfolio_start` | 2.0.0 | Paper only |

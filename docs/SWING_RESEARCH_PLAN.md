@@ -1,8 +1,10 @@
 # Swing research delivery plan
 
+The initial workflow is implemented. See the [operating guide](SWING_RESEARCH.md), [first results](../research/findings/pullback.md) and [next steps](ROADMAP.md).
+
 The first study asks whether buying oversold pullbacks in an uptrend improves risk-adjusted performance over holding the same assets. Use a daily close for decisions and the following open for execution. Previously examined history is exploratory. Reserve unseen observations for confirmation.
 
-1. Preserve local research in Git. Validate archive inputs and keep all new workflows independent of private reports and services.
+1. Track reusable code, YAML hypotheses and reviewed findings in Git. Keep market data, generated outputs and the run index in the user archive. Validate archive inputs and keep all new workflows independent of private reports and services.
 2. Build four independent components under `fast_trade/research`. Test each on deterministic synthetic prices.
    - Signals and event studies measure conditional returns over 3, 5, 7 and 14 days against comparable unconditional observations. Check prefix invariance and uncertainty with overlapping observations.
    - A funded long-only simulation compares equal-weight holding and random entries after costs. Use chronological folds and record the number of alternatives tried.

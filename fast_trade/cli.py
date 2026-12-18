@@ -117,7 +117,7 @@ def _apply_mods(strategy: Dict, mods: Optional[List[str]]) -> Dict:
         return strategy
 
     if len(mods) % 2 != 0:
-        raise typer.BadParameter("--mods must be key/value pairs: --mods freq 1H trailing_stop_loss 0.05")
+        raise typer.BadParameter("--mods must be key/value pairs: --mods freq --mods 1H")
 
     overrides: Dict[str, str] = {}
     i = 0
@@ -245,9 +245,9 @@ def assets(
 @app.command()
 def backtest(
     ctx: typer.Context,
-    strategy: str = typer.Argument(..., help="Path or URL to strategy JSON"),
+    strategy: str = typer.Argument(..., help="Path or URL to a YAML or JSON strategy"),
     mods: Optional[List[str]] = typer.Option(
-        None, "--mods", help="Modifiers for strategy/backtest (key value pairs)",
+        None, "--mods", help="Repeat for each key and value, e.g. --mods freq --mods 1H",
     ),
     save_results: bool = typer.Option(
         False, "--save/--no-save", help="Save backtest results to archive",
@@ -271,8 +271,6 @@ def backtest(
         False, "--show-strategy", help="Include strategy details in output",
     ),
 ):
-    if strategy.endswith((".yml", ".yaml")):
-        console.print("[yellow]YAML is supported but JSON is the default format[/yellow]")
     console.print(Panel.fit("Running backtest", style="magenta"))
 
     console.print("[cyan]Loading strategy[/cyan]")
@@ -824,9 +822,9 @@ def _load_latest_ohlcv(exchange: str, symbol: str, lookback_rows: int) -> pl.Dat
 
 @app.command()
 def validate(
-    strategy: str = typer.Argument(..., help="Path or URL to strategy JSON"),
+    strategy: str = typer.Argument(..., help="Path or URL to a YAML or JSON strategy"),
     mods: Optional[List[str]] = typer.Option(
-        None, "--mods", help="Modifiers for strategy/backtest (key value pairs)",
+        None, "--mods", help="Repeat for each key and value, e.g. --mods freq --mods 1H",
     ),
 ):
     strat_obj = open_strat_file(strategy)
@@ -1147,10 +1145,8 @@ def portfolio_stop_cmd(
 
 @app.command("evolve")
 def evolve_cmd(
-    config: str = typer.Argument(..., help="Path to evolver config JSON"),
+    config: str = typer.Argument(..., help="Path to a YAML or JSON PyGAD config"),
 ):
-    if config.endswith((".yml", ".yaml")):
-        console.print("[yellow]YAML is supported but JSON is the default format[/yellow]")
     try:
         config_payload = _load_json_or_yaml(config)
     except Exception as exc:

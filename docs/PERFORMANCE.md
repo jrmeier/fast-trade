@@ -149,16 +149,12 @@ POLARS_MAX_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   python scripts/bench_backtest_batch.py \
   --data "$(ft archive-path)/benchmarks/batch_100_20261024/BTC-1Min.parquet" \
   --out "$(ft archive-path)/reports/batch_100_20261024/process_24_p1" \
-  --strategies generated_strategies/batch_100_20261024 \
   --mode process --workers 24 --repeat 5
 ```
 
 The runner also accepts `--mode sequential` or `--mode thread`. It writes 100
 YAML strategies, complete summaries, CSV/Parquet rankings, and timing JSON.
-Local evidence is in `reports/batch_100_20261024/sweep.json`; source manifests,
-data preparation details, and candles are in
-`ft_archive/benchmarks/batch_100_20261024/`. Both artifact directories are ignored
-by Git.
+The example expects a local input file. Generated strategies go under `strategies/` in the specified output directory. The original candles and timing runs are separate from the checkout.
 
 ### Batch of 1,000 backtests across ten assets
 
@@ -192,13 +188,10 @@ POLARS_MAX_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
   python scripts/bench_backtest_batch.py \
   --data "$(ft archive-path)/benchmarks/batch_1000_multi_asset_20261024/candles" \
   --out "$(ft archive-path)/reports/batch_1000_multi_asset_20261024/process_24_p1" \
-  --strategies generated_strategies/batch_1000_multi_asset_20261024 \
   --mode process --workers 24 --repeat 5
 ```
 
-Local evidence, asset counts, full summaries, rankings, and the preparation script
-are in `reports/batch_1000_multi_asset_20261024/`. The archive manifests and candle
-files are in `ft_archive/benchmarks/batch_1000_multi_asset_20261024/`.
+Supply your own minute candles in the input directory. The script writes rankings, summaries, timings and generated strategies under `--out`.
 
 ### Other benchmark commands
 

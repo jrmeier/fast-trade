@@ -44,6 +44,10 @@ pip install -e ".[dev]"
 pip install fast-trade
 ```
 
+## Try swing research offline
+
+From a development checkout, follow the [offline walkthrough](SWING_RESEARCH.md#try-the-workflow-offline). It generates synthetic candles once and uses [swing_example.yml](../swing_example.yml) to study events, simulate a funded rule, search rolling training windows and scan the latest close. Use `ft research list` for these experiments and `ft backtests list` for saved strategy backtests.
+
 ## Basic Concepts
 
 ### Archive
@@ -93,13 +97,13 @@ ft --help
 
 ### 2. Download Data
 
-Example:
+The bundled `strategy.yml` starts on December 1, 2025 and uses BTCUSDT on Binance.US. Include earlier candles for indicator warmup.
 
 ```bash
-ft download BTCUSDT binanceus --start 2024-12-01 --end 2025-01-01
+ft download BTCUSDT binanceus --start 2025-11-25 --end 2026-01-01
 ```
 
-Or for Coinbase:
+For a separate Coinbase strategy, match its symbol, exchange and dates to the download.
 
 ```bash
 ft download BTC-USD coinbase --start 2025-01-01 --end 2025-02-01
@@ -121,12 +125,12 @@ Useful flags:
 
 - `--save` saves the run into `archive://backtests/`
 - `--plot` generates a plot
-- `--mods key value ...` overrides strategy fields at runtime
+- `--mods key --mods value` overrides strategy fields at runtime
 
 Example:
 
 ```bash
-ft backtest strategy.yml --save --mods freq 1H trailing_stop_loss 0.02
+ft backtest strategy.yml --save --mods freq --mods 1H --mods trailing_stop_loss --mods 0.02
 ```
 
 ### 5. Browse saved runs
@@ -165,12 +169,14 @@ ft logs --name demo --tail 200
 ### Paper Portfolio
 
 ```bash
-ft portfolio start strategy.yml --symbol BTC-USD --name demo
+ft portfolio start strategy.yml --symbol BTCUSDT --name demo
 ft portfolio status demo
 ft portfolio stop demo
 ```
 
 ### Machine Learning
+
+See [PyGAD setup](../README.md#genetic-algorithm-evolver) for the example’s separate archive dates. The regime commands require your own OHLCV CSV.
 
 ```bash
 ft evolve evolver_example.yml
@@ -186,6 +192,7 @@ Archive-first example:
 
 ```bash
 ft download BTC-USD coinbase --start 2024-01-01
+ft download ETH-USD coinbase --start 2024-01-01
 ft screen hmm hmm_screen_example.yml
 ```
 
@@ -278,7 +285,7 @@ Check the local archive and download a range explicitly:
 
 ```bash
 ft assets --exchange binanceus
-ft download BTCUSDT binanceus --start 2024-12-01 --end 2025-01-01
+ft download BTCUSDT binanceus --start 2025-11-25 --end 2026-01-01
 ```
 
 ### Need More Detail

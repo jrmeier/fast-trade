@@ -24,6 +24,8 @@ python scripts/prepare_swing_data.py --demo
 ft research study swing_example.yml
 ft research run swing_example.yml
 ft discover swing_example.yml
+ft scan swing_example.yml
+ft research list
 ```
 
 The [seven-asset pullback study](research/findings/pullback.md) shows how a positive average event return can coexist with a losing portfolio.
@@ -83,75 +85,34 @@ See `docs/GETTING_STARTED.md` for the fastest end-to-end setup and first-run gui
 
 ## Usage
 
-[strategy.yml](./strategy.yml) for an example strategy. The basic idea is you describe the "datapoints" then compare them in the "logics". The "datapoints" describe the technical analysis functions to run, and the "logics" describe the logic to use to determine when to enter and exit trades.
-
-Example backtest script
+After [generating the synthetic candles](#try-a-swing-study), run a moving-average strategy directly on a Polars frame. This example uses the backtest engine. The swing study above uses its own portfolio and execution assumptions.
 
 ```python
+import polars as pl
 from fast_trade import run_backtest, validate_backtest
+from fast_trade.paths import archive_root
 
-backtest = {
-    "base_balance": 1000, # start with a balance of 1000
-    "freq": "5Min", # time period selected on the chard
-    "chart_start": "2021-08-30 18:00:00", # when to start the chart
-    "chart_stop": "2021-09-06 16:39:00", # when to stop the chart
-    "comission": 0.01, # a comission to pay per transaction 
-    "datapoints": [ # describes the data to use in the logic
-        {
-            "args": [ # args are passed to the transformer function
-                30
-            ],
-            "transformer": "sma", # technical analysis function to run
-            "name": "sma_short" # reference point for use in logic
-        },
-        {
-            "args": [
-                90
-            ],
-            "transformer": "sma",
-            "name": "sma_long"
-        },
+candles = pl.read_parquet(archive_root() / "swing-demo/BTC.parquet")
+strategy = {
+    "freq": "1D",
+    "base_balance": 1000,
+    "datapoints": [
+        {"name": "fast", "transformer": "sma", "args": [30]},
+        {"name": "slow", "transformer": "sma", "args": [90]},
     ],
-    "enter": [
-      [
-        "close", # field to reference, by default this is any column in the data file. Could also be a float or int
-        ">", # operator to compare these to
-        "sma_long" # name of datapoint that was prevously defined
-      ],
-      [
-        "close",
-        ">",
-        "sma_short"
-      ]
-    ],
-    "exit": [
-      [
-        "close",
-        "<",
-        "sma_short"
-      ]
-    ],
-    "rules": [["sharpe_ratio", ">", 0.5]], # use rules to filter out backtests that didnt perform well
-    "trailing_stop_loss": 0.05, # optional trailing stop loss 
-    "exit_on_end": False, # at then end of the backtest, if true, the trade will exit
+    "enter": [["fast", ">", "slow"]],
+    "exit": [["fast", "<", "slow"]],
+    "exit_on_end": True,
 }
-# backtests can also come from urls
-# backtest = "https://raw.githubusercontent.com/jrmeier/fast-trade/master/sma_strategy.yml"
-
-# returns a mirror of the object, with errors if any
-print(validate_backtest(backtest))
-
-# returns the summary object and the dataframe
-result = run_backtest(backtest)
-
-summary = result["summary"]
-df = result["df"]
-trade_log_df = result["trade_df"]
-
-print(summary)
-print(df.head())
+validation = validate_backtest(strategy)
+if validation["has_error"]:
+    raise ValueError(validation)
+result = run_backtest(strategy, df=candles)
+print(result["summary"]["return_perc"])
+print(result["trade_df"].head())
 ```
 
+For an archive-backed strategy, see [strategy.yml](strategy.yml) and the [first-run guide](docs/GETTING_STARTED.md#first-run). Without a supplied dataframe, the engine reads candles for the configured symbol, exchange and date range.
 
 ## CLI
 
@@ -161,6 +122,8 @@ List the commands and their help.
 `ft --help`
 
 ### Local storage
+
+Throughout the docs, `archive://` denotes a path inside the user archive. Swing YAML accepts this prefix in asset paths. In a shell, use `"$(ft archive-path)/..."`.
 
 Run `ft archive-path` to print the active data directory. Fast Trade saves downloads, backtests, research tables, models and portfolio logs in your OS user data directory. On Linux the default is `~/.local/share/fast-trade` or `$XDG_DATA_HOME/fast-trade`. Set `ARCHIVE_PATH` before starting the CLI or MCP server to choose another location. Explicit output paths still take precedence.
 
@@ -183,11 +146,11 @@ You can validate a backtest before you run it. This doesn't help with the data, 
 
 Modifying the `freq`
 
-`ft backtest ./strategy.yml --mods freq 1H`
+`ft backtest ./strategy.yml --mods freq --mods 1H`
 
 Modifying the `freq` and the `trailing_stop_loss`
 
-`ft backtest ./strategy.yml --mods freq 1H trailing_stop_loss .05`
+`ft backtest ./strategy.yml --mods freq --mods 1H --mods trailing_stop_loss --mods .05`
 
 Saving a test result
 `--save` creates a timestamped directory under `backtests/` in the user archive with the strategy summary and a plot. `--all` also writes `dataframe.parquet` and `trade_log.parquet`.
@@ -244,9 +207,12 @@ Fast Trade includes optional ML utilities for optimization and regime detection.
 
 ### Genetic Algorithm (Evolver)
 
-Use PyGAD to optimize strategy parameters from a YAML config.
+Use PyGAD to optimize the parameters of a backtest strategy. The example needs BTCUSDT candles from Binance.US for November and December 2024, including warmup data. Winners are saved under `archive://ml/`. Evaluate the chosen parameters on separate data before drawing conclusions.
+
+For rolling selection across daily swing rules, use [`ft discover`](docs/SWING_RESEARCH.md#choosing-a-search-method). Its genetic search uses a separate implementation.
 
 ```bash
+ft download BTCUSDT binanceus --start 2024-10-25 --end 2025-01-02
 ft evolve evolver_example.yml
 ```
 
@@ -279,6 +245,7 @@ Rank symbols with a Gaussian HMM + Monte Carlo forecast screen via `ft screen hm
 ```bash
 # Archive-first (download candles first)
 ft download BTC-USD coinbase --start 2024-01-01
+ft download ETH-USD coinbase --start 2024-01-01
 ft screen hmm hmm_screen_example.yml
 
 # Or live Coinbase / Hyperliquid fetch
@@ -316,168 +283,18 @@ The same helper is available to agents as the MCP tool `fxmacrodata_macro_contex
 
 ## Output
 
-The output is a dictionary. The summary covers the inputs and performance of the model. The `df` is a Polars DataFrame with all simulation data (including a `date` column). The `trade_df` is a subset of `df` with only rows where an event occurred. The `backtest` object is also returned with details of how the backtest was run.
+`run_backtest` returns a dictionary. See [metric definitions](docs/METRICS.md) for formulas and units.
 
-Example output:
-
-```python
-{
-  "return_perc": 10.093,
-  "sharpe_ratio": 0.893,
-  "buy_and_hold_perc": 2.086,
-  "median_trade_len": 4200.0,
-  "mean_trade_len": 7341.7,
-  "max_trade_held": 54300.0,
-  "min_trade_len": 300.0,
-  "total_num_winning_trades": 136.0,
-  "total_num_losing_trades": 371.0,
-  "avg_win_perc": 0.142,
-  "avg_loss_perc": -0.021,
-  "best_trade_perc": 0.012,
-  "min_trade_perc": -0.0025,
-  "median_trade_perc": -0.0001,
-  "mean_trade_perc": 0.0002,
-  "num_trades": 507,
-  "win_perc": 26.824,
-  "loss_perc": 73.176,
-  "equity_peak": 1127.147,
-  "equity_final": 1112.254,
-  "max_drawdown": 985.676,
-  "total_fees": 26.662,
-  "first_tic": "2024-11-27 01:15:00",
-  "last_tic": "2025-01-09 03:10:00",
-  "total_tics": 12408,
-  "perc_missing": 0.0,
-  "total_missing": 0,
-  "test_duration": 0.302,
-  "num_of_enter_signals": 718,
-  "num_of_exit_signals": 5564,
-  "num_of_hold_signals": 6126,
-  "market_adjusted_return": 8.007,
-  "position_metrics": {
-    "avg_position_size": 0.011,
-    "max_position_size": 0.012,
-    "avg_position_duration": 18.327,
-    "total_commission_impact": 2.397
-  },
-  "trade_quality": {
-    "profit_factor": 2.522,
-    "avg_win_loss_ratio": 6.881,
-    "largest_winning_trade": 0.012,
-    "largest_losing_trade": -0.003
-  },
-  "market_exposure": {
-    "time_in_market_pct": 37.516,
-    "avg_trade_duration": 18.327
-  },
-  "effective_trades": {
-    "num_profitable_after_commission": 0,
-    "num_unprofitable_after_commission": 507,
-    "commission_drag_pct": 2.397
-  },
-  "drawdown_metrics": {
-    "max_drawdown_pct": -11.578,
-    "avg_drawdown_pct": -3.07,
-    "max_drawdown_duration": 6178.0,
-    "avg_drawdown_duration": 137.977,
-    "current_drawdown": -1.457
-  },
-  "risk_metrics": {
-    "sortino_ratio": 0.006,
-    "calmar_ratio": 0.0,
-    "value_at_risk_95": -0.002,
-    "annualized_volatility": 0.018,
-    "downside_deviation": 0.001
-  },
-  "trade_streaks": {
-    "current_streak": 371,
-    "max_win_streak": 1,
-    "max_loss_streak": 19,
-    "avg_win_streak": 1.0,
-    "avg_loss_streak": 2.708
-  },
-  "time_analysis": {
-    "best_day": 0.0,
-    "worst_day": 0.0,
-    "avg_daily_return": 0.0,
-    "daily_return_std": 0.0,
-    "profitable_days_pct": 0.0,
-    "best_month": 0.0,
-    "worst_month": 0.0,
-    "avg_monthly_return": 0.0,
-    "monthly_return_std": 0.0,
-    "profitable_months_pct": 0.0
-  },
-  "rules": {
-    "all": true,
-    "any": true,
-    "results": [
-      true
-    ]
-  },
-  "strategy": {
-    "any_enter": [],
-    "any_exit": [],
-    "freq": "5Min",
-    "comission": 0.01,
-    "symbol": "BTCUSDT",
-    "exchange": "binanceus",
-    "datapoints": [
-      {
-        "args": [
-          9
-        ],
-        "name": "zlema",
-        "transformer": "zlema"
-      },
-      {
-        "args": [
-          99
-        ],
-        "name": "zlema_1",
-        "transformer": "zlema"
-      }
-    ],
-    "enter": [
-      [
-        "zlema",
-        ">",
-        "close",
-        4
-      ]
-    ],
-    "exit": [
-      [
-        "zlema_1",
-        "<",
-        "close",
-        2
-      ]
-    ],
-    "start_date": "2024-11-01",
-    "exit_on_end": false,
-    "trailing_stop_loss": null,
-    "rules": [
-      [
-        "return_perc",
-        ">",
-        0.05
-      ]
-    ],
-    "base_balance": 1000,
-    "lot_size_perc": 1.0,
-    "max_lot_size": 0
-  }
-}
-```
+| Key | Contents |
+|---|---|
+| `summary` | Performance metrics such as `return_perc` and `sharpe_ratio` |
+| `df` | Polars frame with dates, prices, indicators and simulation state |
+| `trade_df` | Polars frame of trading events |
+| `backtest` | Strategy configuration used for the run |
 
 ## Backtest
 
-The real goal of this project is to get to the point where these strategies can be generated and tested quickly and then be easily iterated on.
-
-Below is an example of a very simple strategey. Basically, datapoints are used to build a list of datapoints to look at which must all be true to produce an enter or exit status for that tick.
-
-Backtests include all the instructions needed to run the backtest minus the data.
+Define indicators in `datapoints` and refer to them by name in the entry and exit conditions. See the [Python example](#usage) for a complete strategy.
 
 ### Backtest Requirements
 
@@ -493,22 +310,7 @@ Backtests include all the instructions needed to run the backtest minus the data
     - "1Min" is 1 minute
     - "2H" is 2 hours
     - "5D" is 5 days
-- start: string or timestamp
-  - optional,
-  - default: `""`
-  - description: The time string of when to start the backtest with `%Y-%m-%d %H:%M:%S` date format or a timestamp. It will be tested
-  - Ex.
-    - `"2018-05-01 00:00:00"` May 1st, 2018 at midnight
-
-- stop: sting or timestamp
-  - optional
-  - default: `""`
-  - description: The time string of when to stop the backtest with `%Y-%m-%d %H:%M:%S` date format or a timestamp
-  - Ex.
-    - `"2020-12-28 00:08:00"` December 28th, 2020 at 8am.
-    - `"2020-06-01"`June 6th, 2020
-    - `1590969600` (seconds) June 6th, 2020
-    - `1590969600000` (milliseconds) June 6th, 2020
+- `start` and `stop` are optional. Use ISO dates, timestamps such as `2020-06-01 12:30:00`, or Unix timestamps in seconds or milliseconds. A date-only stop includes the entire day.
 
 - base_balance: float or int
   - optional
@@ -523,27 +325,27 @@ Backtests include all the instructions needed to run the backtest minus the data
 - enter: list,
   - required
   - default: `None`
-  - description: a list of [Logic](#LogicDetail)'s with instructions to compare the data on each tick. EVERY logic item must return True to ENTER the  trade.
+  - description: a list of [Logic](#logic-conditions)'s with instructions to compare the data on each tick. EVERY logic item must return True to ENTER the  trade.
 
 - any_enter: list,
   - optional
   - default: `None`
-  - description: a list of [Logic](#LogicDetail)'s with instructions to compare the data on each tick. ANY LOGIC ITEM can return True to ENTER the trade.
+  - description: a list of [Logic](#logic-conditions)'s with instructions to compare the data on each tick. ANY LOGIC ITEM can return True to ENTER the trade.
 
 - exit: list
   - required
   - default: `None`
-  - description: a list of [Logic](#LogicDetail)'s with instructions to compare the data on each tick. EVERY LOGIC ITEM must return True to EXIT the trade.
+  - description: a list of [Logic](#logic-conditions)'s with instructions to compare the data on each tick. EVERY LOGIC ITEM must return True to EXIT the trade.
 
 - any_exit: list
   - optional
   - default: `None`
-  - description: a list of [Logic](#LogicDetail)'s with instructions to compare the data on each tick. ANY LOGIC ITEM can return True to EXIT the trade.
+  - description: a list of [Logic](#logic-conditions)'s with instructions to compare the data on each tick. ANY LOGIC ITEM can return True to EXIT the trade.
 
 - datapoints: list
   - optional
   - default: `None`
-  - description: This describes how to create the datapoints. Each individual transformer has name that can be referenced in either the `enter` or `exit` logizs. For more information, see ([Datapoints](#Datapoints))
+  - description: This describes how to create the datapoints. Each individual transformer has name that can be referenced in either the `enter` or `exit` logizs. For more information, see ([Datapoints](#datapoints))
 
 - trailing_stop_loss: float
   - optional
@@ -553,46 +355,9 @@ Backtests include all the instructions needed to run the backtest minus the data
 - rules: list
   - optional
   - default: `None`
-  - description: This is a list of rules to filter out backtests that didnt perform well. See [Rules](#Rules) for more information.
+  - description: This is a list of rules to filter out backtests that didnt perform well. See [Rules](#rules) for more information.
 
-## Simple Moving Average Cross example
-
-This is an example of a simple moving average cross backtest.
-
-```python
-{
-    "base_balance": 1000,
-    "freq": "5T",
-    "chart_start": "2020-08-30 18:00:00",
-    "chart_stop": "2020-09-06 16:39:00",
-    "comission": 0.01,
-    "datapoints": [
-        {
-            "args": [
-                30
-            ],
-            "transformer": "sma",
-            "name": "sma_short"
-        },
-        {
-            "args": [
-                90
-            ],
-            "transformer": "sma",
-            "name": "sma_long"
-        },
-    ],
-    "enter": [
-      ["close", ">", "sma_long"],
-      ["close", ">", "sma_short"]
-    ],
-    "exit": [["close", "<", "sma_short"]],
-    "trailing_stop_loss": 0.05,
-    "exit_on_end": False,
-}
-```
-
-### LogicDetail
+### Logic conditions
 
 Each `logic` is contains a single `if` statement. The two variables are the first and last item in the list, with the operator to compare them `>`, `<`, `=`, `>=`, or `<=`.
 
@@ -617,8 +382,8 @@ Valid datapoints:
 - low
 - close
 - volume
-- any [datapoint](#Datapoints) (see [LogicExample1](#LogicExample1))
-- any additional columns in your data file or your dataframe (see [LogicExample2](#LogicExample2))
+- any [datapoint](#datapoints) (see [LogicExample1](#logicexample1))
+- any additional columns in your data file or your dataframe (see [LogicExample2](#logicexample2))
 
 #### LogicExample1
 
@@ -655,7 +420,7 @@ Logic lookbacks allow you to confirm a signal by checking the last N periods.
 
 ### Datapoints
 
-Datapoints are user defined technical indicators. You can select a defined [transformer](##Transformer) function to apply the technical analysis. They can reference data and calculate the new values to be referenced inside of any of the logics.
+Datapoints are user defined technical indicators. You can select a defined [transformer](#transformers-technical-indicators) function to apply the technical analysis. They can reference data and calculate the new values to be referenced inside of any of the logics.
 
 - name:
   - string, required
@@ -681,7 +446,7 @@ Simple SMA example
       }
 ```
 
-## Transfomers (Technical Indicators)
+## Transformers (Technical Indicators)
 
 See [docs/TRANSFORMER_README.md](docs/TRANSFORMER_README.md) for a list of supported indicators. For the most details, see the actual implementation in [fast_trade/finta.py](fast_trade/finta.py).
 
@@ -697,7 +462,7 @@ The `bbands` function returns three series, one for the upper band and one for t
 
 ## Rules
 
-Rules are used to filter out backtests that didnt perform well. They are based on the summary object keys. This is usefuly for quickly filtering out backtests that didnt perform well.
+Rules filter backtests using metrics from the [summary](docs/METRICS.md).
 
 Rules can use dotted notation to access nested dictionaries.
 

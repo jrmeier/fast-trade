@@ -16,6 +16,7 @@
 ## Project Structure & Module Organization
 - fast_trade/: core library (backtesting engine, indicators, CLI)
   - run_backtest.py, build_data_frame.py, build_summary.py, finta.py
+  - research/ (daily swing studies, discovery, scans and local run history)
   - cli.py (entrypoint `ft`), archive/ (data download/update helpers)
 - test/: pytest suite (`test_*.py`)
 - archive://backtests/: optional output when using `ft backtest --save`
@@ -30,14 +31,14 @@
 - Lint: `flake8` (configured via `.flake8`, max line length 122)
 - CLI help: `ft --help`
 - Quick run: `ft backtest ./strategy.yml [--save] [--plot]`
-- Download data: `ft download BTCUSDT binanceus --start 2024-12-01 --end 2025-01-01`
+- Download data: `ft download BTCUSDT binanceus --start 2025-11-25 --end 2026-01-01`
 - HMM screen: `ft screen hmm hmm_screen_example.yml` (see `docs/RELEASE.md` before tagging)
 
 ## Agent Usage Notes
 - Dataframes are Polars (`pl.DataFrame` with a `date` column); do not introduce pandas.
 - Prefer YAML for strategies and configs (`.yml/.yaml`). JSON is deprecated in examples.
 - Use `ft backtests list` / `ft backtests show --index N` for browsing saved runs.
-- Use `ft evolve evolver_example.yml` for GA runs (config is YAML).
+- Use `ft evolve evolver_example.yml` for PyGAD runs. For daily walk-forward searches use `ft discover swing_example.yml` after [offline setup](docs/SWING_RESEARCH.md).
 - Use `ft screen hmm` for multi-asset HMM forecast screening (archive-first or `--live`).
 - MCP server (`python -m fast_trade.mcp_server`) exposes a dedicated tool for every `ft` CLI command; see `docs/FEATURES.md`.
 

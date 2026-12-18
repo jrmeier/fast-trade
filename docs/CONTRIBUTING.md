@@ -22,7 +22,9 @@ flake8
 coverage run -m pytest && coverage report -m
 ```
 
-See `docs/RELEASE.md` for the full release checklist and `AGENTS.md` for repository conventions.
+For research changes, run the [offline example](SWING_RESEARCH.md#try-the-workflow-offline) against synthetic candles. Keep generated files in the [user archive](../README.md#local-storage). Commit reusable code, deterministic tests, YAML hypotheses and reviewed findings. State the data period, costs, search budget and prior use of evaluation data when reporting results.
+
+See the [release checklist](RELEASE.md) and [repository conventions](../AGENTS.md).
 
 ## Pull Request Process
 

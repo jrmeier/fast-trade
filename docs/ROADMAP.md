@@ -14,122 +14,41 @@ Use these questions to guide development and evaluate experiments.
 - **Portfolio construction** — When signals overlap, which trades get funded? Measure drawdowns and returns on the whole account, including idle cash.
 - **Reproducibility** — Can someone rerun the experiment from the data version, configuration, and code? Keep negative results alongside promising ones.
 
-## Where We Are Today
+## Available in this checkout
 
-Three layers that mostly work well together:
-
-| Layer | What exists | Maturity |
-|---|---|---|
-| **Core engine** | YAML strategies → Polars indicators → enter/exit logic → rich summary metrics | Strong; Polars-native in `3.0.0` |
-| **Data + CLI** | Archive download (Binance/Coinbase), `ft backtest`, saved runs, logs | Solid |
-| **Research tooling** | Evolver (GA), regime models, HMM screener, FXMacroData, MCP server | Growing, uneven |
-
-Recent history reinforces a specific bias:
-
-- **3.0.0** migrated the library from pandas to Polars-native dataframes (breaking) — ~0.43s for a year of 1m BTC backtests.
-- **2.1.0** added agent-facing tools (MCP, HMM screen, macro context).
-- **Terminal UI was removed** — a deliberate simplification toward headless CLI + agents.
-- **`Live.plan.md` exists but `fast_trade/live/` does not** — live execution is planned, not shipped.
-- **Issue #20 (AutoML)** is still open and aligns with community interest in mass strategy search.
-
-The CLI and MCP server let researchers and agents repeat the same experiments programmatically.
-
-## Recommended Direction
-
-### 1. Double down on the core loop (highest ROI)
-
-Make this the product:
-
-```text
-download data → define strategy in YAML → backtest fast → filter with rules → iterate / evolve → save & compare runs
-```
-
-That loop is already differentiated by:
-
-- Low ceremony (YAML datapoints + logic, no Python boilerplate)
-- Speed (recent action-engine and simulation work)
-- Rich built-in metrics and rules filtering
-- Tight archive integration
-
-**Next investments here:**
-
-- Batch / parallel backtest runner (`run_parallel_example.py` suggests this was started)
-- Better “strategy search” UX on top of the evolver — grid search, walk-forward, out-of-sample splits
-- Stronger saved-run comparison (`ft backtests list/show` is a start; diffing summaries across runs would help a lot)
-
-Use the same execution and cost assumptions for rule-based strategies and model predictions so their results are comparable.
-
-### 2. Lean into the agent/MCP angle (differentiator)
-
-The README already positions MCP as a first-class surface. That’s a smart niche: most backtest libraries are library-only; few expose **`ft backtest`**, **`hmm_screen`**, and **`fxmacrodata_macro_context`** to agents.
-
-**Worth expanding:**
-
-- MCP tools for `evolve`, `backtests list/show`, and batch parameter sweeps
-- Structured JSON outputs (not just CLI stdout parsing)
-- Example agent workflows: “screen universe → backtest top N → evolve best → report”
-
-This fits the post-terminal direction and matches how the project is already used (closed-source live data + MCP).
-
-### 3. Complete the research → paper path before live trading
-
-`Live.plan.md` describes a full WebSocket live stack (aggregator, DuckDB, executor). That’s a large jump in scope and operational risk.
-
-A more coherent sequence:
-
-```text
-Fast backtest → Walk-forward / evolve → Paper portfolio on candle close → Live WS execution
-```
-
-`ft portfolio` already exists (paper, stateful, JSONL logs). The gap is connecting it cleanly to:
-
-- Archive or REST candle updates (not full tick streaming yet)
-- The same compiled action logic used in backtests
-- Scheduled re-evaluation on new bars
-
-That gives **backtest ↔ paper parity** without building the entire live stack at once. Live WebSocket execution should be phase 2+, probably Binance US or Coinbase first, paper-only initially — exactly as `Live.plan.md` suggests.
-
-### 4. Test whether ML improves trading decisions
-
-Compare each model with a simple baseline using the same assets, dates, and capital limits. Keep experiments and their results in this repository so later work can build on them.
-
-| Research question | Experiment |
+| Goal | Starting point |
 |---|---|
-| Can search find better entry and exit rules? | Compare the evolver with random search using equal trial budgets. |
-| Which assets look strongest over the next week? | Compare a forward-return model with a simple momentum ranking. |
-| When should a strategy stay in cash? | Compare a forward-only regime filter with the same strategy running unfiltered. |
-| Does extra market data improve forecasts? | Compare price-only forecasts with models that add market or macroeconomic context. |
+| Measure forward returns after a signal | `ft research study swing_example.yml` |
+| Compare a funded rule with holding and randomized entries | `ft research run swing_example.yml` |
+| Select daily rules in rolling training windows | `ft discover swing_example.yml` |
+| Rank signals at the latest common close | `ft scan swing_example.yml` |
+| Review and replay a study | `ft research list`, `ft research compare`, `ft research reproduce` |
+| Optimize a backtest strategy with PyGAD | [`ft evolve`](../README.md#genetic-algorithm-evolver) |
+| Inspect saved strategy backtests | `ft backtests list` and `ft backtests show` |
+| Follow a strategy on paper | `ft portfolio` |
 
-### 5. Deprioritize or avoid (for now)
+The [CLI and MCP tools](FEATURES.md) use the same [user archive](../README.md#local-storage). Commit hypotheses and reviewed findings alongside the code. Keep generated tables, logs, models and market data local.
 
-- **Rebuilding the interactive terminal** — removed for good reasons (complexity, CI pain, limited value)
-- **Competing with full bots** (Freqtrade, Jesse, etc.) on live order management
-- **Broad exchange support** before one exchange’s paper path is rock-solid
+## Proposed next steps
 
-## Concrete Roadmap
+### Improve search and validation
 
-### Near term (stabilize 3.0, sharpen the loop)
+- Add checkpoint and resume support to PyGAD runs. Verify the configuration, data and source hashes before continuing a search.
+- Compare PyGAD with random search on the same strategy space, trial budget and held-out windows. [Daily discovery](SWING_RESEARCH.md#choosing-a-search-method) already supports separate genetic and random searches.
+- Test a five-day breakout against holding after costs. Reserve an unseen period for confirmation and publish negative results alongside positive ones.
+- Compare forward-return models with a simple momentum ranking. Measure whether a forward-only regime filter improves results over the same rule without a filter.
 
-1. Publish a reproducible swing-trade example comparing a five-day breakout trade with buy-and-hold after costs
-2. Document an end-to-end “research workflow” (screen → backtest → evolve → compare)
-3. Add batch backtest + summary ranking CLI
-4. Extend MCP with comparisons of saved runs against benchmarks
+### Make repeated studies easier
 
-### Medium term (close remaining bottlenecks)
+- Queue multiple hypotheses with explicit compute limits and a combined report. Today an external scheduler can invoke [refresh](SWING_RESEARCH.md#storage-and-recurring-jobs) for one specification at a time.
+- Add a CLI for ranking batches of strategy backtests. The [batch benchmark](PERFORMANCE.md#batch-of-100-strategies-on-downloaded-daily-archives) measures throughput on a fixed workload.
+- Extend comparisons to ordinary saved backtests. The current research comparison operates on research run IDs.
 
-5. Candle-close paper runner wired to archive updates + portfolio
-6. Walk-forward / train-test split in evolver config
-7. Re-profile summary / trade-log builders now that simulation is Numba-accelerated
-8. Optional Rust/Cython only if Numba stops being enough for a measured hotspot
+### Validate the paper workflow
 
-### Long term (only if paper path is solid)
+Connect completed-bar updates, research scans and the paper portfolio. Compare decisions and simulated fills with the backtest under matching timing, capital and cost assumptions. Keep live order routing outside the current scope.
 
-9. Implement `fast_trade/live/` per `Live.plan.md`, paper first
-10. Hyperliquid integration (already referenced in HMM screen)
+## Related work
 
-## Related Docs
-
-- `Live.plan.md` (repo root) — live WebSocket execution plan
-- `ACTION_ENGINE_PLAN.md` — action-path optimization notes
-- `RUN_ANALYSIS_PLAN.md` — simulation-loop optimization notes
-- Issue [#20](https://github.com/jrmeier/fast-trade/issues/20) — AutoML / strategy search discussion
+- [Action engine](ACTION_ENGINE_PLAN.md) and [simulation loop](RUN_ANALYSIS_PLAN.md) optimization notes
+- [Strategy search discussion](https://github.com/jrmeier/fast-trade/issues/20)

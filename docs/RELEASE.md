@@ -1,6 +1,6 @@
 # Release Guide
 
-This project is prepared for the `3.0.0` release.
+The version-specific notes and tag examples below describe `3.0.0`. For a subsequent release, use the target version and review the [unreleased changes](CHANGELOG.md#unreleased) before tagging.
 
 ## Scope
 
@@ -29,6 +29,9 @@ python -m fast_trade.cli backtests --help
 python -m fast_trade.cli portfolio --help
 python -m fast_trade.cli logs --help
 python -m fast_trade.cli screen --help
+ft archive-path
+ft research --help
+ft evolve --help
 python examples/ml_classifier_backtest.py --synthetic
 python examples/ml_classifier_backtest.py --synthetic --signal-threshold 0.55
 python -m fast_trade.mcp_server
@@ -44,6 +47,10 @@ Notes:
 - Confirm `rg "import pandas|from pandas" fast_trade` is empty.
 - Confirm the required **Python application** jobs pass: tests and coverage on Python 3.11, 3.12, and 3.13; lint, package build, `twine check`, and installed-wheel smoke checks on Python 3.13 in a fresh environment without pandas. The Python 3.14 test job is experimental and does not gate publishing.
 
+### Research smoke test
+
+For releases containing swing research, run the [offline walkthrough](SWING_RESEARCH.md#try-the-workflow-offline) in a fresh user archive. In a separate shell, set `export ARCHIVE_PATH="$(mktemp -d)"` before starting. Verify discovery, comparison, replay and scanning. Check that the SQLite index and Parquet artifacts are under `$(ft archive-path)/research/` and that the checkout stays clean.
+
 ## Docs To Verify
 
 Confirm these stay in sync:
@@ -55,6 +62,8 @@ Confirm these stay in sync:
 - `docs/CHANGELOG.md`
 - `docs/RELEASE.md`
 - `docs/FEATURES.md`
+- `docs/SWING_RESEARCH.md` and `swing_example.yml`
+- `docs/ROADMAP.md`
 - `docs/FINTA_README.md`
 - `AGENTS.md`
 - `pyproject.toml`

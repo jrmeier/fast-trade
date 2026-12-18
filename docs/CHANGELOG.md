@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Test daily long and swing ideas with [event studies, funded backtests, rolling discovery and scans](SWING_RESEARCH.md). CLI and MCP share local run history, comparisons and replay.
+- Use `ft discover` for daily rule search. The existing `ft evolve` command continues to use PyGAD for strategy parameters.
+- **Storage change** — Generated files default to the OS user data directory. Run `ft archive-path` to locate it or set `ARCHIVE_PATH` before startup. Existing checkout archives stay in place. See [migration instructions](../README.md#local-storage).
+
 ## 3.0.0
 
 ### Release Highlights
