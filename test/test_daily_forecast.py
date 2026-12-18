@@ -5,7 +5,6 @@ import polars as pl
 import pytest
 
 from fast_trade.ml.daily_forecast import prepare, simulate, weekly_score, year_masks
-from fast_trade.ml.legacy_evolution.evaluation import score_candidate
 
 
 def frame(days=1100):
@@ -62,30 +61,6 @@ def test_abstention_counts_cash_weeks_and_cannot_win_search():
     assert report['abstention_fraction'] == 1
     assert report['full_calendar_weeks'] >= 51
     assert weekly_score(report) <= -1e6
-
-
-def test_bankrupt_churner_cannot_beat_a_solvent_candidate():
-    policy = {'weights': {'return_perc': .5, 'market_adjusted_return': .5,
-                          'drawdown_metrics.max_drawdown_pct': -.25},
-              'constraints': {'min_trades': 5, 'max_drawdown_pct': 30}}
-    ruined = {'equity_final': 0, 'num_trades': 16538, 'return_perc': 0,
-              'buy_and_hold_perc': 1, 'drawdown_metrics': {'max_drawdown_pct': -100}}
-    good = {'equity_final': 1100, 'num_trades': 10, 'return_perc': 10,
-            'buy_and_hold_perc': 1, 'drawdown_metrics': {'max_drawdown_pct': -5}}
-    bad_score, rejected = score_candidate({'is': ruined, 'oos': ruined}, policy, 1000, bonus=100000)
-    good_score, accepted = score_candidate({'is': good, 'oos': good}, policy, 1000)
-    assert bad_score < -1e6 < good_score
-    assert not rejected['feasible'] and accepted['feasible']
-
-
-def test_risk_penalty_uses_drawdown_magnitude():
-    policy = {'weights': {'drawdown_metrics.max_drawdown_pct': -1}, 'constraints': {}}
-    good = dict(equity_final=1100, num_trades=10, buy_and_hold_perc=1,
-                drawdown_metrics={'max_drawdown_pct': -5})
-    worse = {**good, 'drawdown_metrics': {'max_drawdown_pct': -20}}
-    a, _ = score_candidate({'is': good, 'oos': good}, policy, 1000)
-    b, _ = score_candidate({'is': worse, 'oos': worse}, policy, 1000)
-    assert a > b
 
 
 @pytest.mark.parametrize('model_name', ['logistic_1', 'ridge_return_10', 'knn_25', 'svm_1',

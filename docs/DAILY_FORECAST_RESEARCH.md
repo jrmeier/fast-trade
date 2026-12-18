@@ -65,13 +65,6 @@ trend, momentum, breakout, RSI/Bollinger reversion, pullback, volatility breakou
 and volume momentum. One training-selected policy per family is frozen before
 later evaluation. Lower-fee replay is diagnostic and does not reselect winners.
 
-The legacy EvolverMax scorer also supports an explicit `weights`/`constraints`
-policy. The active configuration removes trade-count rewards and rejects
-insolvency, insufficient trading, excessive percentage drawdown, and failure to
-clear the requested benchmark. Legacy flat-weight configurations remain readable
-for reproduction. Early stopping now has an improvement counter independent of
-population refresh, and the active patience is 64 generations.
-
 ## Persistent local research campaign
 
 The authorized research deadline is October 31, 2026, 00:54:23 UTC. The current

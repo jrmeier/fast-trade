@@ -8,7 +8,6 @@ Run historical scripts from the repository root. Relative paths in these configu
 |---|---|
 | Daily forecasts, flow events, weekly campaigns and ticket capacity | Archived caches, dated snapshots and prior run outputs described in the [daily research notes](../../docs/DAILY_FORECAST_RESEARCH.md) |
 | Exotic search, HMM hypothesis, regime router and PyGAD | Earlier price banks, candidate sets or prior results described in the [benchmarks](../../docs/PERFORMANCE.md) |
-| EvolverMax | [Legacy optimizer](../../fast_trade/ml/legacy_evolution/README.md) and a compatible candle archive. The original JSON format is retained for this runner. |
 | Adaptive overnight | Seven daily Parquet files matching the [input hashes](../findings/pullback_inputs.yml). Preparation and evaluation write local artifacts only. |
 
 Use `pip install -e ".[dev]"` for these runners and their tests. The frozen genetic searches check for PyGAD 3.8.1 to preserve their search and checkpoint behavior. Ordinary library installs retain the broader PyGAD version range.
