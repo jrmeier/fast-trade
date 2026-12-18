@@ -1,0 +1,62 @@
+experiment: bounded_pygad_daily_large_20261025
+purpose: Large train-only adaptive search with bounded retained history and matched random evaluation budgets.
+historical_scope: Previously inspected prices; all later-period results are retrospective development, not fresh confirmation.
+bank_dir: reports/resource_research_20261024/pygad_pilot/banks
+assets: [BTC, ETH, LINK]
+seeds: [1103, 2207, 3313, 4421, 5527, 6637, 7753, 8861]
+workers: 16
+training_folds:
+  - ['2021-01-01', '2022-01-01']
+  - ['2022-01-01', '2023-01-01']
+  - ['2023-01-01', '2024-01-01']
+evaluation_windows:
+  primary_2024: ['2024-01-01', '2025-01-01']
+  later_diagnostic: ['2025-01-01', '2026-10-24']
+  continuous_diagnostic: ['2024-01-01', '2026-10-24']
+costs:
+  fee_rate: 0.006
+  slippage_rate: 0.0002
+  stress_fee_rate: 0.008
+  stress_slippage_rate: 0.0005
+genetic_algorithm:
+  population: 512
+  generations: 1024
+  parents: 128
+  selection: tournament
+  tournament_size: 6
+  crossover: uniform
+  mutation: random
+  mutation_percent_genes: 20
+  keep_elitism: 8
+  seed_with_previous_winners: false
+fitness:
+  fold_utility: log(final_equity) - 0.5 * close_marked_max_drawdown_fraction
+  aggregate: median(fold_utility) - 0.25 * std(fold_utility, ddof=0)
+  minimum_completed_round_trips_across_training_folds: 12
+  infeasible_score: -1000000
+execution:
+  cache_capacity: 8192
+  elite_capacity: 16
+  checkpoint_every: 32
+  batch_size: 256
+  max_job_seconds: 7200
+  timeout_policy: Limit covers each whole GA/random pair; incomplete jobs retain checkpoints and block global evaluation. Never drop or replace seeds. Any continuation is documented before later outcomes.
+  memory_budget_bytes: 100000000000
+  source_bank_policy: Verify existing prepared bank hashes and preserve prior frozen files.
+  history_policy: Bounded active state and elite archive; no lifetime candidate record archive.
+  resume_policy: Deterministic generation boundaries; checkpoint replay work disclosed separately.
+comparison:
+  random_budget: Match each GA job's actual rows sent to the fitness evaluator, including reevaluated candidates.
+  unique_count: Not tracked; never describe evaluation counts as lifetime unique strategies.
+  initial_population: Shared within each asset-seed pair.
+  selection: Best TRAIN score only, deterministic canonical-phenotype tie break.
+  freeze_before_evaluation: Freeze all 48 winners before any post-training financial evaluation.
+  primary_diagnostic: Per-asset mean paired GA-minus-random utility on calendar 2024 at base costs.
+  seed_interpretation: Optimizer seeds are repeated searches on the same prices, not independent financial samples.
+  baselines: [cash, buy_hold, sma_100, monthly_50]
+  boundary_policy: Candidates and controls begin in cash on the first window bar; first eligible fill is the second open. Control replay starts at start+1 with unchanged exclusive stop and full feature history.
+  drawdown_policy: Primary utility uses initial capital, daily close-before-liquidation marks and terminal liquidated cash for both candidates and controls. Open/close marked drawdown is reported separately.
+  transfer_diagnostic: Replay all 48 frozen winners on every one of BTC, ETH and LINK without refitting or later selection; primary means remain on the training asset only.
+  reporting: Every seed, asset, method, cost scenario and window; retain infeasible and negative winners.
+  inference: Descriptive only; no p-values from optimizer seeds and no promotion based on later-period reranking.
+  paper_policy: Existing paper campaign remains frozen and unaffected by these results.

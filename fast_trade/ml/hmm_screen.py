@@ -6,9 +6,9 @@ import datetime as dt
 import json
 import math
 import warnings
-from pathlib import Path
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
 
+from fast_trade.paths import resolve_path
 import numpy as np
 import polars as pl
 from hmmlearn.hmm import GaussianHMM
@@ -394,12 +394,12 @@ def write_screen_reports(
 ) -> Dict[str, Optional[str]]:
     written = {"json_out": None, "md_out": None}
     if json_out:
-        path = Path(json_out)
+        path = resolve_path(json_out)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
         written["json_out"] = str(path)
     if md_out:
-        path = Path(md_out)
+        path = resolve_path(md_out)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(format_markdown(payload, title=title), encoding="utf-8")
         written["md_out"] = str(path)

@@ -25,8 +25,10 @@ from pathlib import Path
 
 import polars as pl
 
+from fast_trade.paths import archive_root  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SRC = ROOT / "ft_archive" / "binanceus" / "BTCUSDT.parquet"
+DEFAULT_SRC = archive_root() / "binanceus" / "BTCUSDT.parquet"
 DEFAULT_STOP = dt.datetime(2026, 9, 12)
 PANDAS_ROOT = Path("/tmp/ft_pandas")
 
@@ -181,7 +183,7 @@ def main() -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        default=ROOT / "docs" / "bench_pandas_vs_polars_years.json",
+        default=archive_root() / "benchmarks/bench_pandas_vs_polars_years.json",
     )
     parser.add_argument("--pandas-root", type=Path, default=PANDAS_ROOT)
     args = parser.parse_args()

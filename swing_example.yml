@@ -1,0 +1,25 @@
+name: synthetic_pullback
+hypothesis: Buying oversold pullbacks in an uptrend improves mean fold Sharpe over equal-weight holding.
+assets:
+  BTC: archive://swing-demo/BTC.parquet
+  ETH: archive://swing-demo/ETH.parquet
+  LINK: archive://swing-demo/LINK.parquet
+rule:
+  family: pullback
+  lookback: 14
+  trend: 100
+  threshold: 30
+  horizon: 7
+horizons: [3, 5, 7, 14]
+training_days: 730
+evaluation_days: 91
+capital: 5000
+fee: 0.006
+slippage: 0.0002
+seed: 42
+method: grid
+min_trades: 5
+trials: 12
+grid:
+  threshold: [25, 30, 35]
+  horizon: [3, 5, 7, 14]

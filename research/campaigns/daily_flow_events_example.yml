@@ -1,0 +1,64 @@
+# Offline only. Paths resolve relative to this YAML. No tuning or outcome selection.
+# 2020-2022 descriptive; 2023 historically exposed, not a virgin holdout.
+# --config research/campaigns/daily_flow_events_example.yml --output NEWDIR freezes then executes.
+# --run FROZENDIR validates and executes an unstarted freeze only.
+# Partial/completed runs cannot be resumed or overwritten; choose a new directory.
+assets:
+- BTC
+- ETH
+- ETC
+price_inputs:
+  BTC:
+    path: reports/weekly_target_72h_20261028/20261028T011621Z-monthly-returns/inputs/BTC.parquet
+    sha256: ed172bfc104fbfefbf391205a20a4820f020eb67da31baa97ffafc86e9e9301e
+  ETH:
+    path: reports/weekly_target_72h_20261028/20261028T011621Z-monthly-returns/inputs/ETH.parquet
+    sha256: 5cbd1c3572d3a3e0dc6ae3249b9d003e85577a2983c918d5613286507c9fbac7
+  ETC:
+    path: reports/weekly_target_72h_20261028/20261028T011621Z-monthly-returns/inputs/ETC.parquet
+    sha256: 1fc05e7356538bd31483e8975ceb29f0a229466a4e382e98ce47336e25c72b6a
+flow_inputs:
+- path: reports/weekly_target_72h_20261028/auxiliary_flow_data/daily.parquet
+  sha256: 72f5878073e866711cdbd08d96fd8148755dd819fb609745111fb26b41eb035f
+- path: reports/weekly_target_72h_20261028/expanded_flow_data/daily.parquet
+  sha256: 2e2a0ac32329de7879674059f5b7726481b901c7de9fcab8dae76b8bd2d8c026
+source_years:
+- 2018
+- 2019
+- 2020
+- 2021
+- 2022
+- 2023
+policies:
+- absorption
+- confirmed_buying
+- sellshock
+- price_only
+- cash
+holds_days:
+- 3
+- 7
+signal_extra_delay_days:
+- 0
+- 1
+fees_each_side:
+- 0.009
+- 0.005
+- 0
+- 0.012
+slippage_each_side: 0.0002
+initial_cash_scenarios:
+- 1500
+- 5000
+trade_cap: 1500
+minimum_trade: 1000
+primary_fee: 0.009
+primary_initial_cash: 5000
+periods:
+  search_descriptive:
+  - '2020-01-01'
+  - '2023-01-01'
+  historically_exposed:
+  - '2023-01-01'
+  - '2024-01-01'
+deadline: '2026-10-31T00:54:23Z'

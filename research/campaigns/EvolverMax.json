@@ -1,0 +1,396 @@
+{
+    "name": "EvolverMax",
+    "predefined_sets": {
+        "columns": [
+            "close",
+            "open",
+            "low",
+            "high",
+            "volume"
+        ],
+        "frequencies": [
+            "1Min",
+            "5Min",
+            "10Min",
+            "15Min",
+            "30Min",
+            "45Min",
+            "1h",
+            "2h",
+            "4h",
+            "8h",
+            "12h",
+            "24h"
+        ],
+        "operators": [
+            "<",
+            ">",
+            "<=",
+            ">=",
+            "=",
+            "!="
+        ],
+        "transformers": [
+            "sma",
+            "ema",
+            "zlema",
+            "rsi",
+            "wma",
+            "tema",
+            "roc",
+            "atr",
+            "cci"
+        ],
+        "condition_targets": [
+            "close",
+            "open",
+            "low",
+            "high",
+            "volume",
+            "fast_signal",
+            "slow_signal",
+            "vol_signal",
+            "atr",
+            "atr_stop"
+        ]
+    },
+    "genes": [
+        {
+            "name": "freq",
+            "type": "categorical",
+            "values_ref": "frequencies",
+            "args": []
+        },
+        {
+            "name": "num_enter",
+            "type": "int",
+            "args": [
+                2,
+                6
+            ]
+        },
+        {
+            "name": "num_exit",
+            "type": "int",
+            "args": [
+                2,
+                6
+            ]
+        },
+        {
+            "name": "num_datapoints",
+            "type": "int",
+            "args": [
+                4,
+                10
+            ]
+        },
+        {
+            "name": "num_any_enter",
+            "type": "int",
+            "args": [
+                0,
+                3
+            ]
+        },
+        {
+            "name": "num_any_exit",
+            "type": "int",
+            "args": [
+                0,
+                3
+            ]
+        },
+        {
+            "name": "fast_transformer",
+            "type": "categorical",
+            "values_ref": "transformers",
+            "args": []
+        },
+        {
+            "name": "fast_period",
+            "type": "int",
+            "args": [
+                5,
+                60
+            ]
+        },
+        {
+            "name": "slow_transformer",
+            "type": "categorical",
+            "values_ref": "transformers",
+            "args": []
+        },
+        {
+            "name": "slow_period",
+            "type": "int",
+            "args": [
+                20,
+                220
+            ]
+        },
+        {
+            "name": "signal_transformer",
+            "type": "categorical",
+            "values_ref": "transformers",
+            "args": []
+        },
+        {
+            "name": "signal_period",
+            "type": "int",
+            "args": [
+                10,
+                180
+            ]
+        },
+        {
+            "name": "atr_period",
+            "type": "int",
+            "args": [
+                10,
+                80
+            ]
+        },
+        {
+            "name": "atr_stop_factor",
+            "type": "int",
+            "args": [
+                1,
+                4
+            ]
+        },
+        {
+            "name": "primary_enter_left",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "primary_enter_operator",
+            "type": "categorical",
+            "values_ref": "operators",
+            "args": []
+        },
+        {
+            "name": "primary_enter_right",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "primary_enter_lookback",
+            "type": "int",
+            "args": [
+                1,
+                10
+            ]
+        },
+        {
+            "name": "confirmation_left",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "confirmation_operator",
+            "type": "categorical",
+            "values_ref": "operators",
+            "args": []
+        },
+        {
+            "name": "confirmation_right",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "confirmation_lookback",
+            "type": "int",
+            "args": [
+                1,
+                12
+            ]
+        },
+        {
+            "name": "exit_left",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "exit_operator",
+            "type": "categorical",
+            "values_ref": "operators",
+            "args": []
+        },
+        {
+            "name": "exit_right",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "exit_lookback",
+            "type": "int",
+            "args": [
+                1,
+                12
+            ]
+        },
+        {
+            "name": "risk_left",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "risk_operator",
+            "type": "categorical",
+            "values_ref": "operators",
+            "args": []
+        },
+        {
+            "name": "risk_right",
+            "type": "categorical",
+            "values_ref": "condition_targets",
+            "args": []
+        },
+        {
+            "name": "risk_lookback",
+            "type": "int",
+            "args": [
+                1,
+                12
+            ]
+        }
+    ],
+    "strategy": {
+        "freq": "#freq",
+        "enter": [
+            [
+                "#primary_enter_left",
+                "#primary_enter_operator",
+                "#primary_enter_right",
+                "#primary_enter_lookback"
+            ],
+            [
+                "#confirmation_left",
+                "#confirmation_operator",
+                "#confirmation_right",
+                "#confirmation_lookback"
+            ]
+        ],
+        "exit": [
+            [
+                "#exit_left",
+                "#exit_operator",
+                "#exit_right",
+                "#exit_lookback"
+            ],
+            [
+                "#risk_left",
+                "#risk_operator",
+                "#risk_right",
+                "#risk_lookback"
+            ]
+        ],
+        "datapoints": [
+            {
+                "name": "fast_signal",
+                "transformer": "#fast_transformer",
+                "args": [
+                    "#fast_period"
+                ]
+            },
+            {
+                "name": "slow_signal",
+                "transformer": "#slow_transformer",
+                "args": [
+                    "#slow_period"
+                ]
+            },
+            {
+                "name": "vol_signal",
+                "transformer": "#signal_transformer",
+                "args": [
+                    "#signal_period"
+                ]
+            },
+            {
+                "name": "atr",
+                "transformer": "atr",
+                "args": [
+                    "#atr_period"
+                ]
+            },
+            {
+                "name": "atr_stop",
+                "transformer": "atr_stop_loss",
+                "args": [
+                    "#atr_stop_factor"
+                ]
+            }
+        ],
+        "base_balance": 1000,
+        "exit_on_end": false,
+        "comission": 0.12,
+        "trailing_stop_loss": 0.0,
+        "lot_size_perc": 1.0,
+        "max_lot_size": 0,
+        "start_date": "2025-06-01T00:00:00",
+        "end_date": "2025-10-25T12:00:00",
+        "rules": null,
+        "symbol": "BTC-USD",
+        "exchange": "coinbase",
+        "completed_at": null,
+        "take_profit": [
+            [
+                "close",
+                ">",
+                [
+                    "atr_stop",
+                    "add",
+                    [
+                        "atr",
+                        "mul",
+                        1.5
+                    ]
+                ],
+                1
+            ]
+        ],
+        "stop_loss_datapoint": "atr_stop"
+    },
+    "config": {
+        "num_generations": 320,
+        "parallel_processing": 16,
+        "use_parallel": true,
+        "sol_per_pop": 120,
+        "num_parents_mating": 10,
+        "mutation_percent_genes": 0.35,
+        "crossover_type": "uniform",
+        "mutation_type": "adaptive",
+        "parent_selection_type": "tournament",
+        "K_tournament": 6,
+        "elitism": 5,
+        "diversity_threshold": 0.7,
+        "stagnation_threshold": 12,
+        "early_stopping_patience": 64,
+        "min_improvement": 0.001,
+        "refresh_percent": 0.5,
+        "refresh_generations": 4
+    },
+    "fitness": {
+        "weights": {
+            "return_perc": 0.5,
+            "market_adjusted_return": 0.5,
+            "drawdown_metrics.max_drawdown_pct": -0.25
+        },
+        "constraints": {
+            "min_equity_ratio": 1.0,
+            "min_trades": 5,
+            "max_drawdown_pct": 30,
+            "beat_buy_and_hold": true
+        }
+    }
+}

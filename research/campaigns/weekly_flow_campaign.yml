@@ -1,0 +1,70 @@
+experiment: coinbase_execution_with_binance_auxiliary_flow
+deadline_utc: '2026-10-31T00:54:23Z'
+capital_usd: 1500
+initial_cash_usd: 5000
+minimum_trade_usd: 1000
+weekly_target: 0.02
+maximum_drawdown: 0.20
+minimum_search_trades: 60
+minimum_search_weeks: 104
+minimum_search_exposure: 0.10
+minimum_evaluation_trades: 25
+minimum_evaluation_weeks: 52
+workers: 16
+random_seed: 20261028
+fee_rate: 0.009
+slippage_rate: 0.0002
+fee_sensitivities: [0.005, 0.012, 0.0]
+cost_note: >-
+  US Coinbase Advanced entry taker scenario, not a verified account rate. Lower
+  fees are hypothetical funded-path resimulations; zero fees retain slippage.
+search_start: '2020-01-01'
+search_stop: '2023-01-01'
+evaluation_start: '2023-01-01'
+evaluation_stop: '2024-01-01'
+historical_scope: >-
+  Previously inspected Coinbase market history with newly qualified historical
+  Binance flow features. One-year chronological diagnostic, not an untouched
+  market holdout or evidence of repeatable future returns. Source 2024 conflicts
+  exclude that year before modeling. No retrospective receipt certification.
+models: [ridge, extra_trees]
+horizons_days: [3, 7]
+training_days: [730, 1095]
+pooled: [true]
+thresholds: [0.0, 0.01, 0.02, 0.04]
+exit_rules:
+  - {name: time_only, close_stop: null, close_take: null}
+auxiliary_flow_directory: reports/weekly_target_72h_20261028/auxiliary_flow_data
+feature_sets:
+  price_only: []
+  price_volume:
+    - quote_volume_log_ratio_20
+    - trade_size_log_ratio_20
+    - trade_count_log_ratio_20
+    - binance_return_1
+    - inactive_minute_fraction
+  price_flow:
+    - flow_imbalance
+    - flow_surprise_20
+    - flow_return_interaction
+  price_volume_flow:
+    - flow_imbalance
+    - flow_surprise_20
+    - quote_volume_log_ratio_20
+    - trade_size_log_ratio_20
+    - trade_count_log_ratio_20
+    - binance_return_1
+    - flow_return_interaction
+    - inactive_minute_fraction
+selection: >-
+  Freeze one candidate per model and feature-set family using 2020-2022 only.
+  Rank by search activity (60 trades, 104 full weeks, 10% exposure), conservative
+  intraday drawdown <=20%, positive net P&L in every search year, then uncapped
+  mean calendar-week net return descending; ties prefer less drawdown then ID.
+  Price-only and augmented models share the exact external-feature availability
+  population. Family comparisons compare training-selected pipelines; they do
+  not isolate a feature effect from the selected holding period and threshold.
+  Report each target/risk/activity failure and preserve all failed fits.
+source_caches:
+  BTC: reports/regime_router_20261024/cache/BTC_bank.pickle
+  ETH: reports/regime_router_20261024/cache/ETH_bank.pickle

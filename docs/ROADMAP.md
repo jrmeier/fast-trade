@@ -1,8 +1,18 @@
 # Roadmap
 
-North star from the README: *If backtests are fast, strategies are cheap.*
+## Research goal
 
-Fast Trade should stay a **fast, YAML-driven research loop** — not a full trading terminal or a generic ML platform. The strongest path is programmable, agent-friendly backtesting infrastructure.
+Start with the [swing research workflow](SWING_RESEARCH.md), its [delivery plan](SWING_RESEARCH_PLAN.md) and the [first pullback findings](../research/findings/pullback.md).
+
+Help traders discover and test long and swing trading ideas, identify when they work, and judge whether the evidence warrants paper trading. Fast backtests let us explore more hypotheses. The more ideas we try, the more important it becomes to check whether the best results hold up on unseen data.
+
+Use these questions to guide development and evaluate experiments.
+
+- **Discovery** — Which signals, assets, and holding periods are worth testing? Record the hypothesis and how many alternatives we tried.
+- **Forecasting and regimes** — Can a rule or model estimate forward returns or downside risk using only information available at the decision time? Where does it fail?
+- **Validation** — Does the idea beat buy-and-hold or a simple rule after fees and slippage? Check multiple market conditions with walk-forward tests and reserve a final period for independent evaluation.
+- **Portfolio construction** — When signals overlap, which trades get funded? Measure drawdowns and returns on the whole account, including idle cash.
+- **Reproducibility** — Can someone rerun the experiment from the data version, configuration, and code? Keep negative results alongside promising ones.
 
 ## Where We Are Today
 
@@ -22,7 +32,7 @@ Recent history reinforces a specific bias:
 - **`Live.plan.md` exists but `fast_trade/live/` does not** — live execution is planned, not shipped.
 - **Issue #20 (AutoML)** is still open and aligns with community interest in mass strategy search.
 
-So the project is pivoting from “interactive terminal app” toward **programmable, agent-friendly backtesting infrastructure**.
+The CLI and MCP server let researchers and agents repeat the same experiments programmatically.
 
 ## Recommended Direction
 
@@ -47,7 +57,7 @@ That loop is already differentiated by:
 - Better “strategy search” UX on top of the evolver — grid search, walk-forward, out-of-sample splits
 - Stronger saved-run comparison (`ft backtests list/show` is a start; diffing summaries across runs would help a lot)
 
-This directly answers issue #20 without jumping straight to XGBoost: **use fast backtests as the search engine**, not ML as the strategy itself.
+Use the same execution and cost assumptions for rule-based strategies and model predictions so their results are comparable.
 
 ### 2. Lean into the agent/MCP angle (differentiator)
 
@@ -79,40 +89,31 @@ Fast backtest → Walk-forward / evolve → Paper portfolio on candle close → 
 
 That gives **backtest ↔ paper parity** without building the entire live stack at once. Live WebSocket execution should be phase 2+, probably Binance US or Coinbase first, paper-only initially — exactly as `Live.plan.md` suggests.
 
-### 4. Grow ML carefully — as search and context, not as a black box
+### 4. Test whether ML improves trading decisions
 
-The ML pieces fit best when they **augment** the YAML engine:
+Compare each model with a simple baseline using the same assets, dates, and capital limits. Keep experiments and their results in this repository so later work can build on them.
 
-| Tool | Good use | Risky use |
-|---|---|---|
-| **Evolver (PyGAD)** | Tune indicator params, freq, stop loss | Overfitting without OOS validation |
-| **HMM screener** | Rank symbols / regimes before backtesting | Replacing strategy logic entirely |
-| **Regime models** | Filter when a strategy should run | Opaque “ML decides trades” |
-| **FXMacroData** | Context for FX/macro-aware strategies | Unrelated to crypto backtests |
-
-For issue #20, a pragmatic path is:
-
-1. **Indicator × parameter grid** over existing transformers
-2. **Paired-indicator search** (community suggestion)
-3. **Optional** label peaks/troughs and train a classifier — but keep execution in the existing enter/exit engine
-
-Avoid becoming “yet another AutoML trading framework.” The edge is **speed + declarative strategies + agent tooling**.
+| Research question | Experiment |
+|---|---|
+| Can search find better entry and exit rules? | Compare the evolver with random search using equal trial budgets. |
+| Which assets look strongest over the next week? | Compare a forward-return model with a simple momentum ranking. |
+| When should a strategy stay in cash? | Compare a forward-only regime filter with the same strategy running unfiltered. |
+| Does extra market data improve forecasts? | Compare price-only forecasts with models that add market or macroeconomic context. |
 
 ### 5. Deprioritize or avoid (for now)
 
 - **Rebuilding the interactive terminal** — removed for good reasons (complexity, CI pain, limited value)
 - **Competing with full bots** (Freqtrade, Jesse, etc.) on live order management
 - **Broad exchange support** before one exchange’s paper path is rock-solid
-- **Heavy dependencies** (TA-Lib, XGBoost) unless gated as optional extras. Numba is a core dependency for the simulation / SAR hotpaths.
 
 ## Concrete Roadmap
 
 ### Near term (stabilize 3.0, sharpen the loop)
 
-1. Ship 3.0.0 (Polars-native release prep)
+1. Publish a reproducible swing-trade example comparing a five-day breakout trade with buy-and-hold after costs
 2. Document an end-to-end “research workflow” (screen → backtest → evolve → compare)
 3. Add batch backtest + summary ranking CLI
-4. Extend MCP with evolve and backtest-comparison tools
+4. Extend MCP with comparisons of saved runs against benchmarks
 
 ### Medium term (close remaining bottlenecks)
 
@@ -125,20 +126,6 @@ Avoid becoming “yet another AutoML trading framework.” The edge is **speed +
 
 9. Implement `fast_trade/live/` per `Live.plan.md`, paper first
 10. Hyperliquid integration (already referenced in HMM screen)
-
-## Strategic Positioning
-
-**Position fast-trade as the fastest path from idea → tested YAML strategy → iterated improvement, with agents and paper trading as first-class citizens — not as a live trading bot or AutoML platform.**
-
-That stays true to the original motivation, builds on recent work (MCP, performance, HMM, evolver), and avoids the scope creep that the terminal and full live stack would reintroduce.
-
-## Priority Forks
-
-The highest-leverage axes, if choosing where to focus next:
-
-1. **Research platform** — batch search, walk-forward, better run comparison
-2. **Agent infrastructure** — MCP-first workflows
-3. **Paper → live bridge** — portfolio runner + eventual WebSocket stack
 
 ## Related Docs
 

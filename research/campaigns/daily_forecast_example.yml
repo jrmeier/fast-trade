@@ -1,0 +1,46 @@
+experiment: btc_daily_confidence_20261028
+purpose: Test a 2 percent weekly return target on deployed trading capital.
+asset: BTC-USD
+source_cache: reports/regime_router_20261024/cache/BTC_bank.pickle
+historical_scope: Previously inspected local history; later chronological evaluation is not a new independent holdout.
+capital_usd: 1500
+minimum_trade_usd: 1000
+weekly_target: 0.02
+decision_cadence: daily_close
+execution: following_daily_open
+maximum_simultaneous_positions: 1
+search_start: '2020-01-01'
+search_stop: '2023-01-01'
+evaluation_start: '2023-01-01'
+evaluation_stop: '2026-10-24'
+fee_rate: 0.006
+slippage_rate: 0.0002
+cost_note: Conservative assumptions reused from existing daily research; not a claim about a current exchange fee tier.
+horizons_days: [1, 2, 3, 5, 7]
+probability_thresholds: [0.55, 0.60, 0.65, 0.70, 0.75]
+feature_families: [base, momentum, reversion, volatility, volume, calendar, all]
+models:
+  - logistic_0.01
+  - logistic_0.1
+  - logistic_1
+  - logistic_10
+  - trees_2_20
+  - trees_2_60
+  - trees_3_20
+  - trees_3_60
+  - trees_4_40
+  - extra_4_20
+  - extra_8_20
+  - forest_4_20
+  - forest_8_20
+  - knn_25
+  - knn_75
+  - gaussian_nb
+  - svm_0.1
+  - svm_1
+  - regime_prior
+  - ridge_return_0.1
+  - ridge_return_10
+minimum_search_trades: 30
+workers: 16
+random_seed: 20261028

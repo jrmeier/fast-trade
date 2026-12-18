@@ -16,7 +16,7 @@ At a high level, it gives you:
 
 `fast-trade` is designed around a simple workflow:
 
-1. download or update market data into `ft_archive/`
+1. download or update market data into the user archive
 2. define a strategy in YAML
 3. validate and run backtests
 4. review saved runs with `ft backtests`
@@ -50,18 +50,14 @@ pip install fast-trade
 
 The archive is the local data store used by the CLI and backtest engine.
 
-Default location:
+Use `ft archive-path` to see the directory. It defaults to the operating system’s user data location, such as `~/.local/share/fast-trade` on Linux. Set `ARCHIVE_PATH` to override it. See [local storage and migration](../README.md#local-storage).
 
-```bash
-ft_archive/
-```
+The archive normally contains these paths.
 
-Common contents:
-
-- `ft_archive/binanceus/*.parquet`
-- `ft_archive/coinbase/*.parquet`
-- `ft_archive/backtests/<RUN_ID>/`
-- `ft_archive/strategies/*.yml`
+- `archive://binanceus/*.parquet`
+- `archive://coinbase/*.parquet`
+- `archive://backtests/<RUN_ID>/`
+- `archive://strategies/*.yml`
 
 ### Strategy
 
@@ -123,7 +119,7 @@ ft backtest strategy.yml --save
 
 Useful flags:
 
-- `--save` saves the run into `ft_archive/backtests/`
+- `--save` saves the run into `archive://backtests/`
 - `--plot` generates a plot
 - `--mods key value ...` overrides strategy fields at runtime
 
@@ -178,8 +174,8 @@ ft portfolio stop demo
 
 ```bash
 ft evolve evolver_example.yml
-ft regime_train regime_example.yml data.csv --out regime_model.pkl
-ft regime_apply regime_model.pkl data.csv --out regime_output.csv
+ft regime_train regime_example.yml data.csv
+ft regime_apply "$(ft archive-path)/regime_model.pkl" data.csv
 ```
 
 ### HMM Screener
@@ -197,7 +193,7 @@ Live fetch example:
 
 ```bash
 ft screen hmm --exchange coinbase --symbol BTC-USD --symbol ETH-USD --live
-ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out ft_archive/screens/hl.json
+ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out "$(ft archive-path)/screens/hl.json"
 ```
 
 See `hmm_screen_example.yml` for filters, horizons, and output paths. Agents can call the MCP tool `hmm_screen`.
@@ -225,7 +221,7 @@ random exposure using `fast_trade.ml.walk_forward.walk_forward_evaluate`:
 python examples/ml_walk_forward.py --synthetic
 python examples/ml_walk_forward.py \
   --datafile examples/research/btc_usd_2025_q1/input.parquet \
-  --comission 0.1 --out-dir ft_archive/research/btc_q1
+  --comission 0.1 --out-dir "$(ft archive-path)/research/btc_q1"
 ```
 
 Training purges the forward-label horizon before every test window. Signals
@@ -260,7 +256,7 @@ for fixed settings and results. Its classifier does not establish a trading edge
 ## Tips
 
 - Keep strategies in YAML, not JSON.
-- Use `ft_archive/strategies/` as the default strategy location.
+- Use `archive://strategies/` as the default strategy location.
 - Use `ft backtests list` / `ft backtests show` to inspect runs, `ft logs --name <NAME>` to tail portfolio JSONL logs, and `ft portfolio` for paper trading.
 - Upgrading to `3.0.0`: public APIs return Polars frames (not pandas). Strategy YAML is unchanged.
 - Upgrading from `2.0.0`: `ft terminal` was removed in `2.1.0`; use the CLI commands above instead.

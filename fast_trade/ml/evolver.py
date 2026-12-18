@@ -8,6 +8,7 @@ import string
 
 import pygad
 
+from fast_trade.paths import archive_root
 from fast_trade import run_backtest
 from fast_trade.transformers_map import transformers_map
 
@@ -291,12 +292,7 @@ def save_yaml(strategy, filename):
         rnd_str = "".join(random.choices(string.ascii_letters + string.digits, k=10))
         date_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"{date_str}_{rnd_str}.yml"
-    # append the archive path to the filename
-    # check the env variable ARCHIVE_PATH
-    archive_path = os.getenv("ARCHIVE_PATH")
-    if not archive_path:
-        archive_path = "./ft_archive"
-
+    archive_path = str(archive_root())
     # check the archive path
     if not os.path.exists(archive_path):
         os.makedirs(archive_path)
@@ -517,13 +513,6 @@ def optimize_strategy(
 
     # Get the best solution
     solution, solution_fitness, solution_idx = ga_instance.best_solution()
-
-    # save the best solution
-    # best_solution_file = f"./ft_archive/{date_str}_best_solution.yml"
-    # print(f"Saving best solution to {best_solution_file}")
-
-    # Ensure the directory exists
-    os.makedirs("./ft_archive", exist_ok=True)
 
     # Save the solution to the file
     # convert the solution to the strategy format

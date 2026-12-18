@@ -5,10 +5,28 @@
 [![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
 [![Python application](https://github.com/jrmeier/fast-trade/workflows/Python%20application/badge.svg)](https://github.com/jrmeier/fast-trade/actions)
 
-A library built with backtest portability and performance in mind for trading strategy backtests. Dataframes are Polars-native (`pl.DataFrame` with a `date` column). There is also an [Archive](#Archive), which can be used to download compatible kline data from Binance (.com or .us) and Coinbase into local parquet datasets.
+Fast Trade is a quantitative research platform for testing trading ideas, with a focus on **long positions and swing trades**. Its Polars backtesting engine lets you compare strategies quickly using local market data. The [archive](#archive) downloads candles from Binance, Binance.US, and Coinbase into Parquet files. The engine uses Polars dataframes with a `date` column.
 
-## Motivations
-If backtests are fast, strategies are cheap.
+## Research goal
+
+**Which ideas hold up after trading costs, under what market conditions, and how confident can we be in the evidence?**
+
+For example, does buying a breakout and holding for five days beat buy-and-hold after fees and slippage? Would the result hold on other assets or in a period we never used to tune the strategy?
+
+Fast backtests make it cheap to ask those questions. Our [research roadmap](docs/ROADMAP.md) explains how we want to evaluate the answers and decide which ideas merit paper trading.
+
+### Try a swing study
+
+Run the [offline example](docs/SWING_RESEARCH.md) from a development checkout. Generate the synthetic candles once, then compare a fixed rule with a rolling search.
+
+```bash
+python scripts/prepare_swing_data.py --demo
+ft research study swing_example.yml
+ft research run swing_example.yml
+ft discover swing_example.yml
+```
+
+The [historical campaigns](research/campaigns/README.md) preserve earlier protocols and require separate inputs. The [seven-asset pullback study](research/findings/pullback.md) shows how a positive average event return can coexist with a losing portfolio.
 
 ## Performance
 
@@ -137,18 +155,24 @@ print(df.head())
 
 ## CLI
 
-You can also use the package from the command line. Each command's specific help feature can be viewed by running `ft <command> -h`.
+You can also use the package from the command line. Each command's specific help feature can be viewed by running `ft <command> --help`.
 
 List the commands and their help.
-`ft -h`
+`ft --help`
+
+### Local storage
+
+Run `ft archive-path` to print the active data directory. Fast Trade saves downloads, backtests, research tables, models and portfolio logs in your OS user data directory. On Linux the default is `~/.local/share/fast-trade` or `$XDG_DATA_HOME/fast-trade`. Set `ARCHIVE_PATH` before starting the CLI or MCP server to choose another location. Explicit output paths still take precedence.
+
+For an older checkout, stop active writers and copy the contents of `ft_archive/` into an empty user archive before resuming. Keep the originals until you verify the copy. Reproduction checks still require the original input paths, data and source versions. The application never silently merges or deletes old runs.
 
 ### Basic usage
 
-This will download the last month of data for BTCUSD from binance.us and store it in `ft_archive/`.
+This will download the last month of data for BTCUSD from binance.us and store it in your user archive.
 
 `ft download BTCUSD binanceus`
 
-This will backtest a file with a strategy. By default, it will only show a summary of the backtest. Add `--save` to write the run under `ft_archive/backtests/`. Use `--all` to also persist the dataframe and trade log as parquet.
+This will backtest a file with a strategy. By default, it will only show a summary of the backtest. Add `--save` to write the run under `backtests/` in the user archive. Use `--all` to also persist the dataframe and trade log as parquet.
 
 `ft backtest ./strategy.yml`
 
@@ -166,7 +190,7 @@ Modifying the `freq` and the `trailing_stop_loss`
 `ft backtest ./strategy.yml --mods freq 1H trailing_stop_loss .05`
 
 Saving a test result
-`--save` creates a timestamped directory under `ft_archive/backtests/` with the strategy summary and a plot. `--all` also writes `dataframe.parquet` and `trade_log.parquet`.
+`--save` creates a timestamped directory under `backtests/` in the user archive with the strategy summary and a plot. `--all` also writes `dataframe.parquet` and `trade_log.parquet`.
 `ft backtest ./strategy.yml --save`
 
 ### Archive
@@ -202,7 +226,7 @@ ft logs --name demo --tail 200
 
 Portfolio activity is persisted as JSONL so it can be tailed with `ft logs` or consumed by external tools.
 
-- Portfolio: `ft_archive/portfolio/<NAME>/portfolio.jsonl`
+- Portfolio: `archive://portfolio/<NAME>/portfolio.jsonl`
 
 ## Changelog
 
@@ -237,13 +261,13 @@ Key fields in `evolver_example.yml`:
 Train a regime model:
 
 ```bash
-ft regime_train regime_example.yml data.csv --out regime_model.pkl
+ft regime_train regime_example.yml data.csv
 ```
 
 Apply a trained model:
 
 ```bash
-ft regime_apply regime_model.pkl data.csv --out regime_output.csv
+ft regime_apply "$(ft archive-path)/regime_model.pkl" data.csv
 ```
 
 See `regime_example.yml` for expected config structure.
@@ -259,7 +283,7 @@ ft screen hmm hmm_screen_example.yml
 
 # Or live Coinbase / Hyperliquid fetch
 ft screen hmm --exchange coinbase --symbol BTC-USD --symbol ETH-USD --live
-ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out ft_archive/screens/hl.json
+ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out "$(ft archive-path)/screens/hl.json"
 ```
 
 See `hmm_screen_example.yml` for filters, horizons, and output paths. Agents can call the MCP tool `hmm_screen`.

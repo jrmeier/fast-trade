@@ -28,6 +28,8 @@ from rich.progress import (
 from rich.live import Live
 from rich.table import Table
 
+from fast_trade.paths import archive_root, exchange_dirs
+from fast_trade.research.cli import app as research_app, discover, scan
 from fast_trade.archive.cli import download_asset, get_assets
 from fast_trade.archive.db_helpers import connect_to_db, migrate_sqlite_to_parquet
 from fast_trade.archive.update_archive import update_archive
@@ -63,6 +65,9 @@ portfolio_app = typer.Typer(help="Paper portfolio runner")
 screen_app = typer.Typer(help="Market screening tools")
 app.add_typer(portfolio_app, name="portfolio")
 app.add_typer(screen_app, name="screen")
+app.add_typer(research_app, name="research")
+app.command("discover")(discover)
+app.command("scan")(scan)
 console = Console()
 
 EXCHANGE_CHOICES = ["binancecom", "binanceus", "coinbase"]
@@ -136,6 +141,12 @@ def _format_log_line(raw: str) -> str:
         if "event" in payload:
             return json.dumps(payload.get("event"), ensure_ascii=False)
     return json.dumps(payload, ensure_ascii=False)
+
+
+@app.command("archive-path")
+def archive_path_cmd():
+    """Print the storage root for market data and generated outputs."""
+    typer.echo(str(archive_root()))
 
 
 @app.command()
@@ -305,7 +316,7 @@ def backtest(
                 raise typer.BadParameter("--live requires symbol and exchange in the strategy")
             now = datetime.datetime.now(datetime.timezone.utc)
             start_val = None
-            archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+            archive_path = str(archive_root())
             db_path = os.path.join(archive_path, exchange, f"{symbol}.parquet")
             if os.path.exists(db_path):
                 try:
@@ -407,7 +418,7 @@ def backtests_cmd(
         None, "--index", help="Show Nth most recent run (1 = latest)"
     ),
 ):
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    archive_path = str(archive_root())
     backtests_path = os.path.join(archive_path, "backtests")
     if not os.path.isdir(backtests_path):
         console.print("[red]No backtests directory found[/red]")
@@ -522,7 +533,7 @@ def backtests_cmd(
 def migrate_backtests_cmd(
     limit: int = typer.Option(0, "--limit", help="Limit number of backtests to migrate"),
 ):
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    archive_path = str(archive_root())
     backtests_path = os.path.join(archive_path, "backtests")
     if not os.path.isdir(backtests_path):
         console.print("[red]No backtests directory found[/red]")
@@ -588,13 +599,13 @@ def migrate_backtests_cmd(
 def migrate_archive_cmd(
     limit: int = typer.Option(0, "--limit", help="Limit number of symbols to migrate"),
 ):
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    archive_path = str(archive_root())
     if not os.path.isdir(archive_path):
         console.print("[red]Archive directory not found[/red]")
         raise typer.Exit(code=1)
 
     work_items = []
-    for exchange in os.listdir(archive_path):
+    for exchange in exchange_dirs(archive_path):
         exchange_path = os.path.join(archive_path, exchange)
         if not os.path.isdir(exchange_path):
             continue
@@ -636,11 +647,14 @@ def migrate_archive_cmd(
 def regime_train_cmd(
     config: str = typer.Argument(..., help="Path to regime config YAML"),
     data_path: str = typer.Argument(..., help="Path to OHLCV data (CSV)"),
-    out: str = typer.Option("regime_model.pkl", "--out", help="Output model path"),
+    out: Optional[str] = typer.Option(None, "--out", help="Output model path"),
 ):
     cfg = _load_json_or_yaml(config)
     df = _normalize_date_column(pl.read_csv(data_path, try_parse_dates=True))
     model = train_regime_model(df, cfg)
+    if out is None:
+        archive_root().mkdir(parents=True, exist_ok=True)
+        out = str(archive_root() / "regime_model.pkl")
     save_regime_model(model, out)
     console.print(f"[green]Saved[/green] regime model to [bold]{out}[/bold]")
 
@@ -649,11 +663,14 @@ def regime_train_cmd(
 def regime_apply_cmd(
     model_path: str = typer.Argument(..., help="Path to regime model"),
     data_path: str = typer.Argument(..., help="Path to OHLCV data (CSV)"),
-    out: str = typer.Option("regime_output.csv", "--out", help="Output CSV path"),
+    out: Optional[str] = typer.Option(None, "--out", help="Output CSV path"),
 ):
     model = load_regime_model(model_path)
     df = _normalize_date_column(pl.read_csv(data_path, try_parse_dates=True))
     res = apply_regime_model(df, model)
+    if out is None:
+        archive_root().mkdir(parents=True, exist_ok=True)
+        out = str(archive_root() / "regime_output.csv")
     res.write_csv(out)
     console.print(f"[green]Saved[/green] regime output to [bold]{out}[/bold]")
 
@@ -786,7 +803,7 @@ def _max_datapoint_periods(backtest: dict) -> int:
 
 
 def _load_latest_ohlcv(exchange: str, symbol: str, lookback_rows: int) -> pl.DataFrame:
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    archive_path = str(archive_root())
     path = os.path.join(archive_path, exchange, f"{symbol}.parquet")
     if not os.path.exists(path):
         raise FileNotFoundError(f"Archive not found: {path}")

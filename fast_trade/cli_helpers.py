@@ -8,9 +8,10 @@ import polars as pl
 import plotly.graph_objects as go
 import requests
 
+from fast_trade.paths import archive_root
 from fast_trade.archive.db_helpers import connect_to_db
 
-ARCHIVE_PATH = os.getenv("ARCHIVE_PATH", "ft_archive")
+ARCHIVE_PATH = str(archive_root())
 
 
 class MissingStrategyFile(Exception):
@@ -238,7 +239,7 @@ def save(result, save_all: bool = False):
 
     save_path = ARCHIVE_PATH
     if not os.path.exists(save_path):
-        os.mkdir(save_path)
+        os.makedirs(save_path, exist_ok=True)
     if not os.path.exists(f"{save_path}/backtests"):
         os.mkdir(f"{save_path}/backtests")
     # dir exists, now make a new dir with the files
