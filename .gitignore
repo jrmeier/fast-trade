@@ -17,3 +17,10 @@ ft_archive/*
 # Local analysis artifacts
 reports/
 generated_strategies/
+
+# Local runs with an explicit in-checkout output path
+/regime_model.pkl
+/runs.sqlite3*
+*.pickle
+*.parquet
+*.jsonl

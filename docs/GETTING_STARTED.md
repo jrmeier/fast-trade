@@ -16,7 +16,7 @@ At a high level, it gives you:
 
 `fast-trade` is designed around a simple workflow:
 
-1. download or update market data into `ft_archive/`
+1. download or update market data into the user archive
 2. define a strategy in YAML
 3. validate and run backtests
 4. review saved runs with `ft backtests`
@@ -44,24 +44,24 @@ pip install -e ".[dev]"
 pip install fast-trade
 ```
 
+## Try swing research offline
+
+From a development checkout, follow the [offline walkthrough](SWING_RESEARCH.md#try-the-workflow-offline). It generates synthetic candles once and uses [swing_example.yml](../swing_example.yml) to study events, simulate a funded rule, search rolling training windows and scan the latest close. Use `ft research list` for these experiments and `ft backtests list` for saved strategy backtests.
+
 ## Basic Concepts
 
 ### Archive
 
 The archive is the local data store used by the CLI and backtest engine.
 
-Default location:
+Use `ft archive-path` to see the directory. It defaults to the operating system’s user data location, such as `~/.local/share/fast-trade` on Linux. Set `ARCHIVE_PATH` to override it. See [local storage and migration](../README.md#local-storage).
 
-```bash
-ft_archive/
-```
+The archive normally contains these paths.
 
-Common contents:
-
-- `ft_archive/binanceus/*.parquet`
-- `ft_archive/coinbase/*.parquet`
-- `ft_archive/backtests/<RUN_ID>/`
-- `ft_archive/strategies/*.yml`
+- `archive://binanceus/*.parquet`
+- `archive://coinbase/*.parquet`
+- `archive://backtests/<RUN_ID>/`
+- `archive://strategies/*.yml`
 
 ### Strategy
 
@@ -97,13 +97,13 @@ ft --help
 
 ### 2. Download Data
 
-Example:
+The bundled `strategy.yml` starts on December 1, 2025 and uses BTCUSDT on Binance.US. Include earlier candles for indicator warmup.
 
 ```bash
-ft download BTCUSDT binanceus --start 2024-12-01 --end 2025-01-01
+ft download BTCUSDT binanceus --start 2025-11-25 --end 2026-01-01
 ```
 
-Or for Coinbase:
+For a separate Coinbase strategy, match its symbol, exchange and dates to the download.
 
 ```bash
 ft download BTC-USD coinbase --start 2025-01-01 --end 2025-02-01
@@ -123,14 +123,14 @@ ft backtest strategy.yml --save
 
 Useful flags:
 
-- `--save` saves the run into `ft_archive/backtests/`
+- `--save` saves the run into `archive://backtests/`
 - `--plot` generates a plot
-- `--mods key value ...` overrides strategy fields at runtime
+- `--mods key --mods value` overrides strategy fields at runtime
 
 Example:
 
 ```bash
-ft backtest strategy.yml --save --mods freq 1H trailing_stop_loss 0.02
+ft backtest strategy.yml --save --mods freq --mods 1H --mods trailing_stop_loss --mods 0.02
 ```
 
 ### 5. Browse saved runs
@@ -169,17 +169,19 @@ ft logs --name demo --tail 200
 ### Paper Portfolio
 
 ```bash
-ft portfolio start strategy.yml --symbol BTC-USD --name demo
+ft portfolio start strategy.yml --symbol BTCUSDT --name demo
 ft portfolio status demo
 ft portfolio stop demo
 ```
 
 ### Machine Learning
 
+See [PyGAD setup](../README.md#genetic-algorithm-evolver) for the example’s separate archive dates. The regime commands require your own OHLCV CSV.
+
 ```bash
 ft evolve evolver_example.yml
-ft regime_train regime_example.yml data.csv --out regime_model.pkl
-ft regime_apply regime_model.pkl data.csv --out regime_output.csv
+ft regime_train regime_example.yml data.csv
+ft regime_apply "$(ft archive-path)/regime_model.pkl" data.csv
 ```
 
 ### HMM Screener
@@ -190,6 +192,7 @@ Archive-first example:
 
 ```bash
 ft download BTC-USD coinbase --start 2024-01-01
+ft download ETH-USD coinbase --start 2024-01-01
 ft screen hmm hmm_screen_example.yml
 ```
 
@@ -197,7 +200,7 @@ Live fetch example:
 
 ```bash
 ft screen hmm --exchange coinbase --symbol BTC-USD --symbol ETH-USD --live
-ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out ft_archive/screens/hl.json
+ft screen hmm --exchange hyperliquid --symbol BTC --live --json-out "$(ft archive-path)/screens/hl.json"
 ```
 
 See `hmm_screen_example.yml` for filters, horizons, and output paths. Agents can call the MCP tool `hmm_screen`.
@@ -225,7 +228,7 @@ random exposure using `fast_trade.ml.walk_forward.walk_forward_evaluate`:
 python examples/ml_walk_forward.py --synthetic
 python examples/ml_walk_forward.py \
   --datafile examples/research/btc_usd_2025_q1/input.parquet \
-  --comission 0.1 --out-dir ft_archive/research/btc_q1
+  --comission 0.1 --out-dir "$(ft archive-path)/research/btc_q1"
 ```
 
 Training purges the forward-label horizon before every test window. Signals
@@ -260,7 +263,7 @@ for fixed settings and results. Its classifier does not establish a trading edge
 ## Tips
 
 - Keep strategies in YAML, not JSON.
-- Use `ft_archive/strategies/` as the default strategy location.
+- Use `archive://strategies/` as the default strategy location.
 - Use `ft backtests list` / `ft backtests show` to inspect runs, `ft logs --name <NAME>` to tail portfolio JSONL logs, and `ft portfolio` for paper trading.
 - Upgrading to `3.0.0`: public APIs return Polars frames (not pandas). Strategy YAML is unchanged.
 - Upgrading from `2.0.0`: `ft terminal` was removed in `2.1.0`; use the CLI commands above instead.
@@ -282,7 +285,7 @@ Check the local archive and download a range explicitly:
 
 ```bash
 ft assets --exchange binanceus
-ft download BTCUSDT binanceus --start 2024-12-01 --end 2025-01-01
+ft download BTCUSDT binanceus --start 2025-11-25 --end 2026-01-01
 ```
 
 ### Need More Detail

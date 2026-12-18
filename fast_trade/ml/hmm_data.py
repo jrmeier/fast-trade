@@ -172,7 +172,7 @@ def fetch_coinbase_candles(
     cache_dir: Optional[Path] = None,
     cache_max_age_hours: float = 6.0,
 ) -> pl.DataFrame:
-    cache_dir = Path(cache_dir or "ft_archive/screen_cache/coinbase")
+    cache_dir = Path(cache_dir or Path(ARCHIVE_PATH) / "screen_cache/coinbase")
     cache_path = _candle_cache_path(
         cache_dir, product_id, "1d" if granularity == 86400 else f"{granularity}s"
     )
@@ -250,7 +250,7 @@ def fetch_hyperliquid_candles(
     cache_dir: Optional[Path] = None,
     cache_max_age_hours: float = 6.0,
 ) -> pl.DataFrame:
-    cache_dir = Path(cache_dir or "ft_archive/screen_cache/hyperliquid")
+    cache_dir = Path(cache_dir or Path(ARCHIVE_PATH) / "screen_cache/hyperliquid")
     cache_path = _candle_cache_path(cache_dir, coin, interval)
     if cache_path.exists():
         age_hours = (time.time() - cache_path.stat().st_mtime) / 3600

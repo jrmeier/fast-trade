@@ -66,7 +66,7 @@ python examples/ml_walk_forward.py \
   --freq 1h --train-size 400 --test-size 100 --step-size 100 \
   --horizon 5 --threshold 0.01 --comission 0.1 \
   --random-state 42 --signal-lag 1 \
-  --out-dir ft_archive/research/btc_usd_2025_q1_reproduced
+  --out-dir "$(ft archive-path)/research/btc_usd_2025_q1_reproduced"
 ```
 
 Choose a new output directory for every run. The example writes the input

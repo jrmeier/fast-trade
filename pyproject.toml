@@ -26,6 +26,7 @@ classifiers = [
 keywords = ["backtesting", "currency", "ta", "polars", "finance", "numpy", "analysis", "technical analysis"]
 requires-python = ">=3.11"
 dependencies = [
+    "platformdirs>=4",
     "polars>=1.0.0",
     "requests>=2.32.5",
     "numpy>=2.2.6",
@@ -50,11 +51,18 @@ ft = "fast_trade.cli:main"
 ftv = "fast_trade.ftv:main"
 
 [project.optional-dependencies]
-dev = ["build", "coverage", "flake8", "pytest", "twine"]
+dev = ["build", "coverage", "flake8", "pytest", "twine", "pillow"]
+
+[tool.pytest.ini_options]
+# Archived source snapshots under reports/ are evidence, not executable test suites.
+testpaths = ["test"]
 
 [tool.setuptools]
-packages = ["fast_trade", "fast_trade.archive", "fast_trade.summary", "fast_trade.ml"]
 include-package-data = true
+
+[tool.setuptools.packages.find]
+include = ["fast_trade", "fast_trade.*"]
+namespaces = false
 
 [tool.setuptools.package-data]
 "fast_trade.archive" = ["*.py"] 

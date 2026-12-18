@@ -104,6 +104,97 @@ UDFs and per-bar Python loops. Hot stateful paths use Numba (`fast_trade/_accel.
 
 ## Benchmarks
 
+### Batch of 100 strategies on downloaded daily archives
+
+Measured on October 24, 2026, using the Ryzen 9 7900X (12 cores / 24 threads).
+The input was 15 daily Hyperliquid BTC trade files from the local archive, covering October 5–19. After verifying source SHA-256 markers, 4,001,248 unique trades became
+21,600 one-minute OHLCV candles. Exact duplicate trades were removed; nine empty
+minutes use the previous close and zero volume. Partial boundary days were
+excluded. These are real archive observations, without tiling.
+
+The batch contains 25 EMA crossover, 25 SMA crossover, 25 RSI reversion, and
+25 Bollinger reversion configurations. Every run calculates indicators, actions,
+account simulation, validation, trade logs, and complete summaries: **2,160,000
+input bars per batch**. The engine also appends 37 closing records for
+`exit_on_end`. All 100 strategies produce trades, and their summaries match
+across execution modes, excluding the elapsed-time field.
+
+| Execution | Polars threads per worker | Median batch time | Backtests / second |
+|---|---:|---:|---:|
+| Sequential, default thread pool | 24 | 1.457s | 69 |
+| Sequential | 1 | 0.897s | 111 |
+| 4 Python threads | 1 | 0.619s | 162 |
+| 12 spawned processes | 1 | 0.118s | 848 |
+| 24 spawned processes | 1 | **0.102s** | **984** |
+
+These are medians of three sequential/thread trials and five process trials,
+with candles resident and process pools reused. The fastest repeated batch is
+**14.3×** faster than the default sequential configuration. The fastest first
+batch used 12 processes: **0.570s**, including pool creation, worker imports,
+worker data loads, and worker JIT/cache initialization. Parent interpreter imports,
+strategy generation, archive conversion, result verification, and artifact writes
+are outside these batch timings. Parent data load and any parent JIT warmup are
+reported separately by the script.
+
+The benchmark runner loads candles once per process and sends only summaries
+back to the parent, avoiding transfers of all simulation frames. Set
+`POLARS_MAX_THREADS=1` before starting Python to avoid nested thread pools.
+For a single batch, fewer workers can finish sooner because startup dominates.
+This is an engine throughput measurement on one asset and window; it does not
+establish strategy performance outside that window.
+
+```bash
+source venv/bin/activate
+POLARS_MAX_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  python scripts/bench_backtest_batch.py \
+  --data "$(ft archive-path)/benchmarks/batch_100_20261024/BTC-1Min.parquet" \
+  --out "$(ft archive-path)/reports/batch_100_20261024/process_24_p1" \
+  --mode process --workers 24 --repeat 5
+```
+
+The runner also accepts `--mode sequential` or `--mode thread`. It writes 100
+YAML strategies, complete summaries, CSV/Parquet rankings, and timing JSON.
+The example expects a local input file. Generated strategies go under `strategies/` in the specified output directory. The original candles and timing runs are separate from the checkout.
+
+### Batch of 1,000 backtests across ten assets
+
+The same 100 configurations were run on each of BTC, ETH, SOL, HYPE, XRP,
+DOGE, SUI, LINK, AVAX, and BNB, using the same October 5–19 daily SSD archives.
+Checksum-verified source files contain **13,539,472 unique trades**, producing
+21,600 one-minute candles per asset and **21.6 million input bar evaluations**
+per batch. Empty minutes use the same previous-close/zero-volume policy; the
+longest empty run is four minutes.
+
+| Execution | Polars threads per worker | Median batch time | Backtests / second |
+|---|---:|---:|---:|
+| Sequential, default thread pool | 24 | 15.333s | 65 |
+| 12 spawned processes | 1 | 1.155s | 865 |
+| 16 spawned processes | 1 | 1.032s | 969 |
+| 20 spawned processes | 1 | 1.001s | 999 |
+| 24 spawned processes | 1 | **0.924s** | **1,082** |
+
+The 24-process pool is **16.6×** faster than the default sequential baseline.
+The fastest first batch takes **1.566s** with 16 processes, including worker
+startup. Timing boundaries and repetition counts are the same as above: three
+sequential trials and five trials per reused process pool. Every complete summary
+matches across all five configurations; the BTC subset also matches the earlier
+independent single-asset run, excluding elapsed time and asset name prefixes.
+
+Pass a directory of `SYMBOL.parquet` files to generate 100 configurations for
+each asset, with unique names and summaries tied to that asset's candles:
+
+```bash
+POLARS_MAX_THREADS=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 \
+  python scripts/bench_backtest_batch.py \
+  --data "$(ft archive-path)/benchmarks/batch_1000_multi_asset_20261024/candles" \
+  --out "$(ft archive-path)/reports/batch_1000_multi_asset_20261024/process_24_p1" \
+  --mode process --workers 24 --repeat 5
+```
+
+Supply your own minute candles in the input directory. The script writes rankings, summaries, timings and generated strategies under `--out`.
+
+### Other benchmark commands
+
 ```bash
 # FinTA pandas-snapshot vs current Polars (needs /tmp/ft_bench/finta_pandas.py)
 # Strategy backtest stages on archive 1m data:

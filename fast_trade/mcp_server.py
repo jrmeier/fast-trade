@@ -5,6 +5,7 @@ import subprocess
 import sys
 from typing import List, Optional
 
+from fast_trade.paths import archive_root
 from fast_trade.archive.cli import get_assets
 from fast_trade.fxmacrodata import build_macro_context
 from fast_trade.portfolio import load_state, portfolio_paths
@@ -62,9 +63,14 @@ def ft_command_str(command: str) -> dict:
     return _run_ft(["--no-interactive", *args])
 
 
+def archive_path() -> str:
+    """Return the storage root used for data and generated outputs."""
+    return str(archive_root())
+
+
 def list_strategies() -> List[str]:
-    """List available strategy files under ft_archive/strategies."""
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    """List available strategy files under the archive strategies directory."""
+    archive_path = str(archive_root())
     strategy_dir = os.path.join(archive_path, "strategies")
     if not os.path.isdir(strategy_dir):
         return []
@@ -182,19 +188,19 @@ def migrate_archive(limit: int = 0) -> dict:
 def regime_train(
     config: str,
     data_path: str,
-    out: str = "regime_model.pkl",
+    out: Optional[str] = None,
 ) -> dict:
     """Train a regime model via `ft regime_train`."""
-    return _run_ft_cli("regime_train", config, data_path, "--out", out)
+    return _run_ft_cli("regime_train", config, data_path, *(["--out", out] if out else []))
 
 
 def regime_apply(
     model_path: str,
     data_path: str,
-    out: str = "regime_output.csv",
+    out: Optional[str] = None,
 ) -> dict:
     """Apply a regime model via `ft regime_apply`."""
-    return _run_ft_cli("regime_apply", model_path, data_path, "--out", out)
+    return _run_ft_cli("regime_apply", model_path, data_path, *(["--out", out] if out else []))
 
 
 def validate(strategy_path: str, mods: Optional[List[str]] = None) -> dict:
@@ -324,7 +330,7 @@ def screen_hmm(
 
 def tail_log(name: str, lines: int = 200) -> List[str]:
     """Tail a portfolio JSONL log."""
-    archive_path = os.getenv("ARCHIVE_PATH", "ft_archive")
+    archive_path = str(archive_root())
     path = os.path.join(archive_path, "portfolio", name, "portfolio.jsonl")
     legacy = os.path.join(archive_path, "portfolio", name, "portfolio.log")
     read_path = path if os.path.exists(path) else legacy
@@ -395,7 +401,80 @@ def hmm_screen(
     return screen_from_config(config)
 
 
+def research_run(config: str) -> dict:
+    """Evaluate a fixed swing rule."""
+    return _run_ft_cli("research", "run", config)
+
+
+def research_study(config: str) -> dict:
+    """Estimate conditional forward returns."""
+    return _run_ft_cli("research", "study", config)
+
+
+def research_discover(config: str, trials: Optional[int] = None) -> dict:
+    """Search a YAML grid with chronological evaluation."""
+    return _run_ft_cli("research", "discover", config, *(["--trials", str(trials)] if trials is not None else []))
+
+
+def research_scan(config: str) -> dict:
+    """Rank signals at the last archived close."""
+    return _run_ft_cli("research", "scan", config)
+
+
+def research_refresh(config: str, mode: str = "scan") -> dict:
+    """Run a research job once if inputs changed."""
+    return _run_ft_cli("research", "refresh", config, "--mode", mode)
+
+
+def research_list() -> dict:
+    """List research runs."""
+    return _run_ft_cli("research", "list")
+
+
+def research_show(run_id: int, table: str = "", limit: int = 100) -> dict:
+    """Read saved metadata or verified artifact rows."""
+    return _run_ft_cli("research", "show", str(run_id), "--table", table, "--limit", str(limit))
+
+
+def research_reproduce(run_id: int) -> dict:
+    """Replay a saved experiment and verify results."""
+    return _run_ft_cli("research", "reproduce", str(run_id))
+
+
+def research_compare(left: int, right: int) -> dict:
+    """Compare two saved experiments."""
+    return _run_ft_cli("research", "compare", str(left), str(right))
+
+
+def research_search(query: str = "", asset: str = "", family: str = "") -> dict:
+    """Search research configurations."""
+    return _run_ft_cli("research", "search", "--query", query, "--asset", asset, "--family", family)
+
+
+def research_leaderboard(metric: str = "excess_return") -> dict:
+    """Rank runs by fold means."""
+    return _run_ft_cli("research", "leaderboard", "--metric", metric)
+
+
+def research_failures() -> dict:
+    """Inspect failed research executions."""
+    return _run_ft_cli("research", "failures")
+
+
 CLI_PARITY_TOOLS = [
+    "archive_path",
+    "research_refresh",
+    "research_run",
+    "research_study",
+    "research_discover",
+    "research_scan",
+    "research_list",
+    "research_show",
+    "research_reproduce",
+    "research_compare",
+    "research_search",
+    "research_leaderboard",
+    "research_failures",
     "download",
     "assets",
     "backtest",

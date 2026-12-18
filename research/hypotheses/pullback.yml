@@ -1,0 +1,43 @@
+assets:
+  BCH: archive://daily/BCH.parquet
+  BTC: archive://daily/BTC.parquet
+  ETC: archive://daily/ETC.parquet
+  ETH: archive://daily/ETH.parquet
+  LINK: archive://daily/LINK.parquet
+  LTC: archive://daily/LTC.parquet
+  XLM: archive://daily/XLM.parquet
+capital: 5000
+evaluation_days: 91
+fee: 0.006
+grid:
+  horizon:
+  - 3
+  - 5
+  - 7
+  - 14
+  threshold:
+  - 25
+  - 30
+  - 35
+horizons:
+- 3
+- 5
+- 7
+- 14
+hypothesis: Buying oversold pullbacks in an uptrend improves mean fold Sharpe over
+  equal-weight holding.
+method: grid
+min_trades: 5
+name: seven_asset_pullback
+rule:
+  confirm: none
+  family: pullback
+  horizon: 7
+  lookback: 14
+  stop_loss: 0.0
+  threshold: 30
+  trend: 100
+seed: 42
+slippage: 0.0002
+training_days: 730
+trials: 12

@@ -1,6 +1,9 @@
 """Shared fixtures for CLI tests."""
 
 import datetime
+import os
+import sys
+import tempfile
 from pathlib import Path
 
 import polars as pl
@@ -137,3 +140,48 @@ def mock_backtest_result(sample_ohlcv):
             "strategy": {"name": "Test"},
         },
     }
+
+
+# Each test session owns its compiler cache; research snapshots cannot poison it.
+_cache = None
+_previous_env = None
+_previous_config = None
+_archive = None
+_previous_archive_env = None
+
+
+def pytest_configure(config):
+    global _cache, _previous_env, _previous_config
+    global _archive, _previous_archive_env
+    # Set before collection: archive modules cache this value when imported.
+    # Child processes inherit it; individual archive_env fixtures may override it.
+    _previous_archive_env = os.environ.get("ARCHIVE_PATH")
+    _archive = tempfile.TemporaryDirectory(prefix="fast-trade-pytest-archive-")
+    os.environ["ARCHIVE_PATH"] = _archive.name
+    _cache = tempfile.TemporaryDirectory(prefix="fast-trade-pytest-numba-")
+    _previous_env = os.environ.get("NUMBA_CACHE_DIR")
+    os.environ["NUMBA_CACHE_DIR"] = _cache.name
+    # Usually Numba is first imported during collection. Handle embedded pytest too.
+    numba = sys.modules.get("numba")
+    if numba is not None:
+        _previous_config = numba.config.CACHE_DIR
+        numba.config.CACHE_DIR = _cache.name
+
+
+def pytest_unconfigure(config):
+    if _archive is not None:
+        if _previous_archive_env is None:
+            os.environ.pop("ARCHIVE_PATH", None)
+        else:
+            os.environ["ARCHIVE_PATH"] = _previous_archive_env
+        _archive.cleanup()
+    if _cache is None:
+        return
+    if _previous_env is None:
+        os.environ.pop("NUMBA_CACHE_DIR", None)
+    else:
+        os.environ["NUMBA_CACHE_DIR"] = _previous_env
+    if "numba" in sys.modules:
+        sys.modules["numba"].config.CACHE_DIR = (
+            _previous_config if _previous_config is not None else _previous_env or "")
+    _cache.cleanup()

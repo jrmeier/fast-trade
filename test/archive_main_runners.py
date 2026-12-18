@@ -28,8 +28,15 @@ def run_coinbase_main() -> None:
     sys.modules.pop("fast_trade.archive.coinbase_api", None)
     fixed_now = datetime.datetime(2024, 2, 7, 0, 30, tzinfo=datetime.timezone.utc)
     real_datetime = datetime.datetime
+    candle = _chunk_df().row(0, named=True)
+    response = mock.Mock(status_code=200)
+    response.json.return_value = [[
+        int(candle["date"].replace(tzinfo=datetime.timezone.utc).timestamp()),
+        candle["low"], candle["high"], candle["open"], candle["close"], candle["volume"],
+    ]]
+    # runpy creates fresh module globals; patch the shared HTTP boundary.
     with mock.patch(
-        "fast_trade.archive.coinbase_api.get_single_candle", return_value=_chunk_df()
+        "requests.get", return_value=response
     ), mock.patch("fast_trade.archive.coinbase_api.time.sleep"), mock.patch(
         "fast_trade.archive.coinbase_api.time.time", side_effect=lambda: 1.0
     ), mock.patch(

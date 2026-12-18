@@ -10,7 +10,8 @@ Fast Trade's FinTA fork is **Polars-native**. Pass a `polars.DataFrame` with low
 import polars as pl
 from fast_trade.finta import TA
 
-ohlc = pl.read_parquet("ft_archive/binanceus/BTCUSDT.parquet")
+from fast_trade.paths import archive_root
+ohlc = pl.read_parquet(archive_root() / "binanceus/BTCUSDT.parquet")
 # or
 ohlc = pl.read_csv("data/example.csv", try_parse_dates=True)
 ```

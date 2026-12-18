@@ -218,9 +218,10 @@ def test_save_yaml_fallback_without_yaml(tmp_path, monkeypatch):
 
 def test_save_yaml_creates_archive_root(tmp_path, monkeypatch):
     monkeypatch.delenv("ARCHIVE_PATH", raising=False)
+    monkeypatch.setattr("fast_trade.paths.user_data_path", lambda *a, **kw: tmp_path / "user-data")
     monkeypatch.chdir(tmp_path)
     evolver.save_yaml({"a": 1}, "out.yml")
-    assert (tmp_path / "ft_archive" / "ml" / "out.yml").exists()
+    assert (tmp_path / "user-data" / "ml" / "out.yml").exists()
 
 
 def test_optimize_strategy_callable_genes(tmp_path, monkeypatch):

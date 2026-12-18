@@ -23,6 +23,8 @@ from typing import Any, Callable, Iterable
 
 import polars as pl
 
+from fast_trade.paths import archive_root  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -38,7 +40,7 @@ from fast_trade.run_backtest import (  # noqa: E402
 )
 from scripts.bench_strategy_backtest import basic_strategy  # noqa: E402
 
-DEFAULT_SRC = Path("ft_archive/binanceus/BTCUSDT.parquet")
+DEFAULT_SRC = archive_root() / "binanceus/BTCUSDT.parquet"
 DEFAULT_STOP = dt.datetime(2026, 9, 12)
 
 
@@ -173,7 +175,7 @@ def main(argv: Iterable[str] | None = None) -> None:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("docs/bench_multi_year_results.json"),
+        default=archive_root() / "benchmarks/bench_multi_year_results.json",
     )
     args = parser.parse_args(list(argv) if argv is not None else None)
 

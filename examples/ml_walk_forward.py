@@ -2,8 +2,8 @@
 
 Examples:
   python examples/ml_walk_forward.py --synthetic
-  python examples/ml_walk_forward.py --datafile ft_archive/coinbase/BTC-USD.parquet \
-      --start 2025-01-01 --stop 2025-03-31 --comission 0.1 --out-dir ft_archive/research/btc-q1
+  python examples/ml_walk_forward.py --datafile "$(ft archive-path)/coinbase/BTC-USD.parquet" \
+      --start 2025-01-01 --stop 2025-03-31 --comission 0.1 --out-dir "$(ft archive-path)/research/btc-q1"
 
 Signals fill at the following bar close; commission is charged on both sides.
 The report is a comparison of independent folds, not a live trading result.

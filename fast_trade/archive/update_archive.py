@@ -6,11 +6,12 @@ from typing import Callable, List, Tuple
 from rich.console import Console
 from rich.progress import BarColumn, Progress, SpinnerColumn, TaskProgressColumn, TextColumn, TimeElapsedColumn
 
+from fast_trade.paths import archive_root, exchange_dirs
 from ..utils import DATE_COL, ensure_date_column
 from .update_kline import update_kline
 from .db_helpers import _safe_read_parquet
 
-ARCHIVE_PATH = os.getenv("ARCHIVE_PATH", os.path.join(os.getcwd(), "ft_archive"))
+ARCHIVE_PATH = str(archive_root())
 console = Console()
 
 
@@ -57,7 +58,7 @@ def update_archive():
     start_time = time.time()
 
     work_items: List[Tuple[str, str]] = []
-    for exchange in os.listdir(ARCHIVE_PATH):
+    for exchange in exchange_dirs(ARCHIVE_PATH):
         if not os.path.isdir(os.path.join(ARCHIVE_PATH, exchange)):
             continue
         for symbol in os.listdir(os.path.join(ARCHIVE_PATH, exchange)):

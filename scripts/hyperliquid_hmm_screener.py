@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from fast_trade.paths import archive_root
 from fast_trade.ml.hmm_data import screen_from_config
 
 
@@ -18,10 +19,10 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--states", type=int, default=3)
     parser.add_argument("--simulations", type=int, default=5000)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--cache-dir", type=Path, default=Path("ft_archive/screen_cache/hyperliquid"))
+    parser.add_argument("--cache-dir", type=Path, default=archive_root() / "screen_cache/hyperliquid")
     parser.add_argument("--cache-max-age-hours", type=float, default=6.0)
-    parser.add_argument("--json-out", type=Path, default=Path("ft_archive/screens/hyperliquid_hmm.json"))
-    parser.add_argument("--md-out", type=Path, default=Path("ft_archive/screens/hyperliquid_hmm.md"))
+    parser.add_argument("--json-out", type=Path, default=archive_root() / "screens/hyperliquid_hmm.json")
+    parser.add_argument("--md-out", type=Path, default=archive_root() / "screens/hyperliquid_hmm.md")
     parser.add_argument("--min-candles", type=int, default=180)
     parser.add_argument("--min-day-notional-volume", type=float, default=10_000_000)
     parser.add_argument("--min-avg-notional-volume-30d", type=float, default=10_000_000)

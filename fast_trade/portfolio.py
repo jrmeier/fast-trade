@@ -3,6 +3,7 @@ import json
 import os
 from typing import Dict, List, Optional, Tuple, Union
 
+from fast_trade.paths import archive_root
 import polars as pl
 
 
@@ -20,7 +21,7 @@ def _safe_read_parquet(path: str) -> Optional[pl.DataFrame]:
 
 
 def portfolio_paths(name: str, archive_path: Optional[str] = None) -> Dict[str, str]:
-    base_root = archive_path or os.getenv("ARCHIVE_PATH", "ft_archive")
+    base_root = archive_path or str(archive_root())
     base = os.path.join(base_root, "portfolio", name)
     os.makedirs(base, exist_ok=True)
     return {

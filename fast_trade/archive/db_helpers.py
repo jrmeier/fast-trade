@@ -5,9 +5,10 @@ import typing
 
 import polars as pl
 
+from fast_trade.paths import archive_root, exchange_dirs
 from ..utils import DATE_COL, ensure_date_column, resample_ohlcv
 
-ARCHIVE_PATH = os.getenv("ARCHIVE_PATH", os.path.join(os.getcwd(), "ft_archive"))
+ARCHIVE_PATH = str(archive_root())
 if os.path.isfile(ARCHIVE_PATH):
     ARCHIVE_PATH = os.path.dirname(ARCHIVE_PATH)
 
@@ -45,7 +46,7 @@ def get_local_assets() -> typing.List[typing.Tuple[str, str]]:
     """
     all_assets = []
 
-    for exchange in os.listdir(ARCHIVE_PATH):
+    for exchange in exchange_dirs(ARCHIVE_PATH):
         exchange_path = os.path.join(ARCHIVE_PATH, exchange)
         if not os.path.isdir(exchange_path):
             continue

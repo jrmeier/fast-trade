@@ -19,5 +19,5 @@ filters:
   max_drawdown_60d: -1.0
 outputs:
   title: Coinbase HMM Screener
-  json_out: ft_archive/screens/hmm_screen.json
-  md_out: ft_archive/screens/hmm_screen.md
+  json_out: archive://screens/hmm_screen.json
+  md_out: archive://screens/hmm_screen.md

@@ -14,7 +14,7 @@ This is a fork of the [FinTA](https://github.com/peerchemist/finta) library. It 
 
 Common financial technical indicators. Fast Trade's fork is **Polars-native**: methods expect a `polars.DataFrame` OHLC frame and return `polars.Series` / `polars.DataFrame` results.
 
-![example](examples/plot.png)
+![example](../finta_examples/examples/plot.png)
 
 *This is work in progress, bugs are expected and results of some indicators
 may not be accurate.*
@@ -137,7 +137,8 @@ import polars as pl
 
 ohlc = pl.read_csv("data/example.csv", try_parse_dates=True)
 # or
-ohlc = pl.read_parquet("ft_archive/binanceus/BTCUSDT.parquet")
+from fast_trade.paths import archive_root
+ohlc = pl.read_parquet(archive_root() / "binanceus/BTCUSDT.parquet")
 ```
 
 ____________________________________________________________________________
