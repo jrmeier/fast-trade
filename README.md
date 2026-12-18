@@ -26,7 +26,7 @@ ft research run swing_example.yml
 ft discover swing_example.yml
 ```
 
-The [historical campaigns](research/campaigns/README.md) preserve earlier protocols and require separate inputs. The [seven-asset pullback study](research/findings/pullback.md) shows how a positive average event return can coexist with a losing portfolio.
+The [seven-asset pullback study](research/findings/pullback.md) shows how a positive average event return can coexist with a losing portfolio.
 
 ## Performance
 
@@ -244,7 +244,7 @@ Fast Trade includes optional ML utilities for optimization and regime detection.
 
 ### Genetic Algorithm (Evolver)
 
-Run a GA optimization using a YAML config:
+Use PyGAD to optimize strategy parameters from a YAML config.
 
 ```bash
 ft evolve evolver_example.yml

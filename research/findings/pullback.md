@@ -6,7 +6,7 @@
 
 The [YAML](../hypotheses/pullback.yml) uses BCH, BTC, ETC, ETH, LINK, LTC and XLM from the archived Coinbase daily study. The common calendar runs from 2020-01-01 through 2026-10-23. The seven input checksums matched the saved monthly returns manifest. [Input and runtime fingerprints](pullback_inputs.yml) identify the specific files and implementation. Market data stays local.
 
-This was **exploratory**. The history had already been examined. The original research notes describe [memory errors on the research host](../../docs/DAILY_FORECAST_RESEARCH.md). Hash matches and replay demonstrate consistency with the archived files. They cannot establish that upstream data collection or earlier processing was error-free.
+This was **exploratory**. The history had already been examined. The original research notes describe memory errors on the research host. Hash matches and replay demonstrate consistency with the archived files. They cannot establish that upstream data collection or earlier processing was error-free.
 
 At each close, require 14-day Cutler RSI below 30 and price above its 100-day simple average. Enter the following open with at most one funded position. Charge 0.60% fees and 0.02% slippage per side as a scenario. Use $5,000 per fold, including cash between trades. The tie break is alphabetical.
 

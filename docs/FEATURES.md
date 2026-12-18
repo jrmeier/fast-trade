@@ -18,24 +18,13 @@ Current surface area for `fast-trade` `3.0.0`. Use this table to see what exists
 | Validate strategy | `ft validate` | `validate` | stable | |
 | Tail portfolio logs | `ft logs --name <NAME>` | `logs`, `tail_log` | stable | Portfolio JSONL only; `tail_log` reads directly |
 | Update archive | `ft update_archive` | `update_archive` | stable | |
-| GA evolver | `ft evolve` | `evolve` | 2.0.0 | |
-| Paired genetic-search diagnostic | `scripts/run_pygad_pilot.py` | — | unreleased | Actual PyGAD versus random search with equal unique-strategy budgets, cached batch fitness, frozen chronological evaluation and source pins |
-| Bounded genetic-search campaign | `scripts/run_pygad_large.py` | — | unreleased | Seeded PyGAD transitions, capped scalar cache and elite archive, resumable checkpoints, random search matched by actual evaluator rows; see `research/campaigns/pygad_large_example.yml` |
+| PyGAD evolver | `ft evolve` | `evolve` | 2.0.0 | |
 | Regime train | `ft regime_train` | `regime_train` | 2.0.0 | |
 | Regime apply | `ft regime_apply` | `regime_apply` | 2.0.0 | Full-sequence labels; use the forward-filter API for historical trading decisions |
 | Paper portfolio start | `ft portfolio start` | `portfolio_start` | 2.0.0 | Paper only |
 | Paper portfolio status | `ft portfolio status` | `portfolio_status`, `portfolio_state` | 2.0.0 | `portfolio_state` reads JSON directly |
 | Paper portfolio stop | `ft portfolio stop` | `portfolio_stop` | 2.0.0 | |
 | HMM forecast screen | `ft screen hmm` | `screen_hmm`, `hmm_screen` | 2.1.0 | `screen_hmm` wraps CLI; `hmm_screen` returns JSON |
-| Causal HMM entry-regime experiment | `scripts/run_hmm_hypothesis.py` | — | unreleased | Forward filtering in `fast_trade.ml.hmm_filter`; quarterly train-only refits, matched volatility control, decision-time attribution |
-| Causal strategy selection research | `scripts/run_regime_router.py` | — | unreleased | Fixed 50-expert spot library; 14 selectors; forward 30/60/90-day episodes, historical HMM vintages, cost stress and untuned asset transfer |
-| Router controls and staggered allocations | `scripts/run_router_simple_controls.py`, `scripts/run_staggered_router.py` | — | unreleased | Matched-span physical spot controls and equal-initial-capital sleeves across frozen horizons/offsets; no new model selection |
-| Cross-asset routing diagnostic | `scripts/run_pooled_router.py` | — | unreleased | Same-asset reproduction, pooled and leave-target-asset-out trees; matured labels and all overlapping schedules retained |
-| Portfolio momentum diagnostic | `scripts/run_portfolio_momentum.py` | — | unreleased | Training-only policy selection, self-financing delta rebalances, fee stress and calendar-year restarts |
-| Native market-context qualification | `scripts/qualify_native_context.py` | — | unreleased | Separates retrospective capture timestamps from receipt-certified availability; explicit gaps, freshness and source provenance |
-| Native risk forecast diagnostic | `scripts/run_native_risk_forecast.py` | — | unreleased | Fixed price-only versus funding/OI/basis features for next-hour mark-return magnitude, with one-hour input lag; not trading PnL |
-| Public context observation | `scripts/capture_research_context.py` | — | unreleased | Bounded public Hyperliquid context/book requests, separate receipt clocks, retained raw bodies, atomic sample commits and hash chains; no trading signals |
-| LINK paper research | `scripts/run_link_paper.py` | — | unreleased | Frozen daily spot router and four benchmarks; recorded decisions before public Coinbase quotes, physical simulated fills and immutable capital commits; no account or order API |
 | Classifier → `ml_signal` example | `examples/ml_classifier_backtest.py` | — | 2.1.x | Library helpers in `fast_trade.ml.classifier`; uses `column` datapoint |
 | Walk-forward classifier benchmark | `examples/ml_walk_forward.py` | — | unreleased | Polars, purged rolling training windows, matching execution and costs for baselines; `fast_trade.ml.walk_forward` |
 | FXMacroData context | — | `fxmacrodata_macro_context` | 2.1.0 | API helper, no dedicated CLI |

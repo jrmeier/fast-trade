@@ -51,8 +51,7 @@ ft = "fast_trade.cli:main"
 ftv = "fast_trade.ftv:main"
 
 [project.optional-dependencies]
-# Historical campaigns verify the exact optimizer version before executing.
-dev = ["build", "coverage", "flake8", "pytest", "twine", "psutil", "pillow", "pygad==3.8.1"]
+dev = ["build", "coverage", "flake8", "pytest", "twine", "pillow"]
 
 [tool.pytest.ini_options]
 # Archived source snapshots under reports/ are evidence, not executable test suites.
