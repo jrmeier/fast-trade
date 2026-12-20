@@ -1,0 +1,30 @@
+---
+description: Three-role agent workflow (Spec/Eval Writer -> Builder -> Adversarial Reviewer) for fast-trade
+alwaysApply: true
+---
+
+# Three-Role Agent Workflow for `fast-trade`
+
+Do not let a single agent context both write code and grade its own homework. Split non-trivial changes across three distinct roles with fresh contexts:
+
+## Role 1: Spec & Eval Writer
+- Before editing library code under `fast_trade/`, translate the requirement or bug report into executable checks:
+  - Deterministic, seeded synthetic Polars OHLCV fixtures (never live network downloads).
+  - Failing unit tests in `test/` and/or quantitative regression checks in `evals/`.
+  - Explicit invariants: causality (no lookahead), determinism, edge-case behavior, and metric expectations.
+- Confirm the new test/eval fails before implementation begins (or captures the exact regression target).
+
+## Role 2: Builder
+- Work strictly inside a dedicated native Orca worktree — never modify `main`/`master` in place.
+- Implement the minimal, clean Polars-native solution (never introduce `pandas`).
+- Iterate until the closed-loop verification harness (`./scripts/verify.sh` or `make verify`) is **100% green** across all gates (`hygiene`, `lint_flake8`, `unit_tests`, `eval_offline`, `eval_pytest`).
+- Never open a PR, hand off, or claim completion while any gate in `.cache/verify/report.json` or `.cache/evals/offline-scorecard.json` is red.
+
+## Role 3: Adversarial Reviewer (Fresh Context)
+Review the diff strictly to **break** it, hunting specifically for `fast-trade` quantitative failure modes:
+1. **Off-by-one bar alignment bugs:** signal generated on bar `t` inadvertently executing on bar `t-1` or shifting entry/exit prices, or warmup-period misalignment.
+2. **Lookahead leakage:** indicators, transformers, regime models, or walk-forward folds reading bars `> t` (centered rolling windows, full-series scaling/fitting before split, future close leakage).
+3. **Polars null vs NaN gotchas:** `is_null()` vs `is_nan()`, `fill_null()` vs `fill_nan()`, null/NaN propagation in comparisons or `adj_account_value`, and schema dtype drift.
+4. **Numba vs Python fallback divergence:** verifying `progress_callback=None` (Numba kernel) and `progress_callback!=None` (Python loop) produce identical actions and equity curves.
+5. **Silent metric drift:** unintended changes to `build_summary.py`, `summary/metrics.py`, `summary/trades.py` (Sharpe ratio, drawdown, return %, fees, win/loss %, effective trades).
+6. **Dependency & performance regressions:** accidental `pandas` imports or hot-path allocations regressing the 10k-bar throughput gate.

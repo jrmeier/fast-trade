@@ -1,0 +1,83 @@
+{
+  "rsi_mean_revert_golden": {
+    "action_sha256": "a4f0540cba1a279084a9cd1239e261595ec2acfd92f69499ccee60d61248cad2",
+    "buy_and_hold_perc": -11.713,
+    "equity_checkpoints": {
+      "0": 10000.0,
+      "150": 9461.695831,
+      "225": 12203.304822,
+      "300": 13389.665778,
+      "75": 9751.487145
+    },
+    "equity_curve_sha256": "ea645814b1c237b9100cd3efa18744bfb52127367e8f1917dd3e0f0cfe296613",
+    "equity_final": 13389.666,
+    "equity_peak": 13390.201,
+    "loss_perc": 52.381,
+    "max_drawdown": 7445.197,
+    "num_of_enter_signals": 110,
+    "num_of_exit_signals": 117,
+    "num_of_hold_signals": 74,
+    "num_trades": 21,
+    "return_perc": 25.316,
+    "rules_all": true,
+    "sharpe_ratio": 1.052,
+    "total_fees": 2.316,
+    "total_tics": 301,
+    "trade_df_height": 21,
+    "win_perc": 42.857
+  },
+  "sma_crossover_golden": {
+    "action_sha256": "033ab3ea753134951f4e4ae4637cc2fa68ff685249643ceffe1941b585f61a50",
+    "buy_and_hold_perc": 4.252,
+    "equity_checkpoints": {
+      "0": 1000.0,
+      "120": 1339.310283,
+      "180": 1602.824504,
+      "239": 1742.566853,
+      "60": 1011.143121
+    },
+    "equity_curve_sha256": "1e6aa5971a5093f11574ebade46e001f759a39f541588399333497cf20e76104",
+    "equity_final": 1742.567,
+    "equity_peak": 1767.225,
+    "loss_perc": 85.714,
+    "max_drawdown": 999.99,
+    "num_of_enter_signals": 108,
+    "num_of_exit_signals": 118,
+    "num_of_hold_signals": 14,
+    "num_trades": 7,
+    "return_perc": 42.613,
+    "rules_all": true,
+    "sharpe_ratio": 8.954,
+    "total_fees": 0.041,
+    "total_tics": 240,
+    "trade_df_height": 7,
+    "win_perc": 0.0
+  },
+  "zlema_momentum_golden": {
+    "action_sha256": "c57cb39988ce1cd7b059942ef219c0ecb44b5fbe6cfcf3314888153a3d1e45b4",
+    "buy_and_hold_perc": 10.917,
+    "equity_checkpoints": {
+      "0": 5000.0,
+      "125": 5432.598303,
+      "187": 5363.637015,
+      "249": 5288.650615,
+      "62": 5099.335416
+    },
+    "equity_curve_sha256": "1c14f09842c06404b84d5dc9f0b58820ca5d44b5235f568ea802dada98597cb7",
+    "equity_final": 5288.651,
+    "equity_peak": 5438.935,
+    "loss_perc": 73.077,
+    "max_drawdown": 4977.817,
+    "num_of_enter_signals": 84,
+    "num_of_exit_signals": 130,
+    "num_of_hold_signals": 36,
+    "num_trades": 26,
+    "return_perc": 5.458,
+    "rules_all": true,
+    "sharpe_ratio": 1.32,
+    "total_fees": 0.319,
+    "total_tics": 250,
+    "trade_df_height": 26,
+    "win_perc": 23.077
+  }
+}

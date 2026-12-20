@@ -58,6 +58,11 @@ jobs:
           "$RUNNER_TEMP/test-venv/bin/python" -m coverage run -m pytest
           "$RUNNER_TEMP/test-venv/bin/python" -m coverage report -m
 
+      - name: Run offline quantitative eval suite
+        run: |
+          "$RUNNER_TEMP/test-venv/bin/python" -m evals.runner
+          "$RUNNER_TEMP/test-venv/bin/python" -m pytest evals/ -q
+
   package:
     name: Lint and build distributions
     runs-on: ubuntu-latest

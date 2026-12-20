@@ -1,0 +1,30 @@
+---
+description: Agent governance, offline determinism, least-privilege, and human approval guardrails for fast-trade
+alwaysApply: true
+---
+
+# Agent Governance Guardrails for `fast-trade`
+
+## 1. Offline & Deterministic Execution Only
+- All tests (`test/`) and offline evals (`evals/`) MUST use deterministic, seeded synthetic fixtures (`numpy.random.default_rng(<fixed_seed>)` + explicit `datetime` indices).
+- **Zero external network calls** in tests or evals: never hit Binance, Coinbase, Hyperliquid, FXMacroData, or any live HTTP endpoint during test/eval runs. Mock `get_kline` or pass synthetic Polars DataFrames directly.
+- Never rely on wall-clock timestamps, unordered dict/set iteration, or unseeded randomness in assertions.
+
+## 2. Zero Live Credentials or Secrets
+- Never include live broker/exchange API keys, private keys, tokens, or `.env` values in code, fixtures, configs, eval scorecards, or logs.
+- `./scripts/verify.sh` runs an automated secret/hygiene scan and blocks completion if any credential pattern is detected.
+
+## 3. Worktree & Environment Isolation
+- Perform all development inside a dedicated native Orca worktree on a feature branch.
+- Never modify `main`/`master` in place, force-push, or stop/kill unrelated background processes on the host.
+- Keep `.cache/` artifacts (`offline-scorecard.json`, `report.json`) untracked via `.gitignore`.
+
+## 4. Explicit Human Approval Gates
+Stop and require explicit owner approval before any of the following:
+- **Breaking public API changes** in `fast_trade/` (`run_backtest`, `build_data_frame`, `prepare_df`, `validate_backtest`, `TA`, CLI `ft`/`ftv` contracts, MCP tool signatures).
+- **Metric calculation changes** in `fast_trade/build_summary.py` or `fast_trade/summary/` (return %, Sharpe, drawdown, fees, trade log definitions).
+- **Updating golden eval baselines** in `evals/golden_expected.json` — explain *why* the baseline changed and attach before/after numbers.
+- **Irreversible external actions:** pushing/merging to `master`, tagging releases, publishing to PyPI, or sending external messages.
+
+## 5. Auditability
+- Every PR or task handoff must report the exact branch, commit SHA, and verified results from `./scripts/verify.sh` (`.cache/verify/report.json`) and `./scripts/eval-offline.sh` (`.cache/evals/offline-scorecard.json`).

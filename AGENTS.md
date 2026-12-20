@@ -52,3 +52,14 @@
 ## Security & Configuration Tips
 - Do not commit real secrets; use a local `.env` only for development. No API keys are required for archive downloads.
 - Archive path defaults to `./ft_archive` when using the CLI; prefer this in examples.
+
+## Offline Evals, Verification Harness & Agent Guardrails
+- **Offline Eval Suite (`evals/`):** Run `./scripts/eval-offline.sh` or `make eval` (or `pytest evals/`).
+  - Covers golden strategy backtest fixtures (`evals/golden_expected.json`), multi-indicator causality/lookahead checks, repeated-run and Numba-vs-Python callback determinism, edge-case stress tests (empty, short, constant, zero-trade, nulls/NaNs, high volatility + trailing stop), Polars-only invariant, and a 10k-bar performance gate.
+  - Emits machine-readable scorecard to `.cache/evals/offline-scorecard.json`.
+- **Closed-Loop Verification Harness:** Run `./scripts/verify.sh` or `make verify` before opening any PR or handing off work.
+  - Runs hygiene/secret scan + Polars-only check, `flake8`, `pytest test/`, `python -m evals.runner`, and `pytest evals/`, writing `.cache/verify/report.json`.
+  - **Hard rule:** Do not open a PR or claim completion until `./scripts/verify.sh` is 100% green.
+- **Role Separation & Governance Rules:**
+  - `.cursor/rules/three-role-workflow.mdc` — Spec/Eval Writer -> Builder -> Adversarial Reviewer (bar alignment, lookahead leakage, Polars null/NaN gotchas, Numba/Python parity, metric drift).
+  - `.cursor/rules/agent-governance.mdc` — Deterministic seeded fixtures, zero network calls or live credentials in tests/evals, worktree isolation, and human approval gates for breaking API, metric, or golden-baseline changes.

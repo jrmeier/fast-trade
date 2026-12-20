@@ -17,3 +17,6 @@ ft_archive/*
 # Local analysis artifacts
 reports/
 generated_strategies/
+
+# Eval & verification cache artifacts
+.cache/
