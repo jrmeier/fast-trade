@@ -40,7 +40,7 @@ class StubClient:
         self.daily = daily
         self.calls = []
 
-    def mentions(self, identifier, asset_class="crypto", days=90):
+    def mentions(self, identifier, asset_class="crypto", days=7):
         self.calls.append((identifier, asset_class, days))
         return self.daily
 
@@ -84,7 +84,7 @@ def test_request_uses_api_host_query_encoding_and_token_header():
     }
 
 
-def test_chart_data_leaves_days_out_when_not_given():
+def test_chart_data_asks_for_7_days_by_default():
     captured = {}
 
     def fake_urlopen(request, timeout):
@@ -94,7 +94,7 @@ def test_chart_data_leaves_days_out_when_not_given():
     with mock.patch("fast_trade.assetfeed._urlopen", side_effect=fake_urlopen):
         AssetFeedClient(api_key="k").chart_data("crypto", "BTC", "mentions")
 
-    assert "days" not in captured["url"]
+    assert captured["url"].endswith("days=7")
 
 
 def test_constructor_reads_api_key_from_environment(monkeypatch):
@@ -228,7 +228,7 @@ def test_add_mentions_column_gives_every_bar_of_a_day_that_days_count():
 
     out = add_mentions_column(df, "BTC", client=stub)
 
-    assert stub.calls == [("BTC", "crypto", 90)]
+    assert stub.calls == [("BTC", "crypto", 7)]
     assert out.height == df.height
     assert out["date"].to_list() == df["date"].to_list()
     assert out["mentions"].to_list() == [10.0] * 24 + [30.0] * 24
@@ -352,6 +352,30 @@ def test_lag_does_not_carry_the_incomplete_day_onto_tomorrow():
         out = add_mentions_column(df, "BTC", lag_days=1, client=stub)
 
     assert out["mentions"].to_list() == [None] * 24 + [30.0] * 24
+
+
+def test_default_call_fills_7_days_that_end_the_day_before_yesterday():
+    today = datetime.date(2026, 1, 10)
+    start = today - datetime.timedelta(days=8)
+    series = [
+        {"date": (start + datetime.timedelta(days=i)).isoformat(), "value": 10 + i} for i in range(7)
+    ]
+    assert series[-1]["date"] == (today - datetime.timedelta(days=2)).isoformat()
+    urls = []
+
+    def fake_urlopen(request, timeout):
+        urls.append(request.full_url)
+        return FakeResponse(chart_body(series, days=7))
+
+    df = hourly_df(datetime.datetime.combine(start, datetime.time()), 9 * 24)
+
+    with mock.patch("fast_trade.assetfeed._urlopen", side_effect=fake_urlopen):
+        with mock.patch("fast_trade.assetfeed._utc_today", return_value=today):
+            out = add_mentions_column(df, "BTC", client=AssetFeedClient(api_key="k"))
+
+    assert len(urls) == 1 and urls[0].endswith("days=7")
+    expected = [float(10 + i) for i in range(7) for _ in range(24)] + [None] * 48
+    assert out["mentions"].to_list() == expected
 
 
 def test_utc_today_is_a_plain_date():

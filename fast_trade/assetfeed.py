@@ -14,6 +14,7 @@ from .utils import DATE_COL, ensure_date_column
 Params = Mapping[str, Any]
 
 MENTIONS_COL = "mentions"
+DEFAULT_DAYS = 7
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -112,7 +113,7 @@ class AssetFeedClient:
         asset_class: str,
         identifier: str,
         kind: str,
-        days: Optional[int] = None,
+        days: Optional[int] = DEFAULT_DAYS,
     ) -> Dict[str, Any]:
         """Return the ``data`` object of ``GET get_chart_data`` (series, unit, days, ...)."""
         params: Dict[str, Any] = {
@@ -131,7 +132,7 @@ class AssetFeedClient:
         self,
         identifier: str,
         asset_class: str = "crypto",
-        days: int = 90,
+        days: int = DEFAULT_DAYS,
     ) -> pl.DataFrame:
         """Daily mentions of an asset as a frame with a ``date`` (pl.Date) and ``mentions`` column."""
         data = self.chart_data(asset_class, identifier, "mentions", days)
@@ -165,7 +166,7 @@ def add_mentions_column(
     df: pl.DataFrame,
     identifier: str,
     asset_class: str = "crypto",
-    days: int = 90,
+    days: int = DEFAULT_DAYS,
     lag_days: int = 0,
     include_today: bool = False,
     column: str = MENTIONS_COL,
@@ -191,7 +192,7 @@ def add_mentions_column(
     df: DataFrame with a ``date`` column (UTC)
     identifier: asset identifier AssetFeed knows, e.g. ``"BTC"``
     asset_class: AssetFeed asset class, ``"crypto"`` by default
-    days: window to fetch, one of 3, 7, 14, 30, 90, 180 or 365 (limited by the plan)
+    days: window to fetch, 7 by default; the API also takes 30, 90 or 365
     lag_days: shift the counts this many days forward before joining
     include_today: keep the incomplete count of the current UTC day (dropped by default)
     column: name of the new column
