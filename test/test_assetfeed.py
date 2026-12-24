@@ -1,4 +1,5 @@
 import datetime
+import http.client
 import io
 import json
 import threading
@@ -384,3 +385,58 @@ def test_utc_today_is_a_plain_date():
     today = _utc_today()
     assert type(today) is datetime.date
     assert abs((today - datetime.datetime.now(datetime.timezone.utc).date()).days) <= 1
+
+
+class BrokenResponse(FakeResponse):
+    def __init__(self, error):
+        super().__init__()
+        self.error = error
+
+    def read(self, *args):
+        raise self.error
+
+
+@pytest.mark.parametrize(
+    "error",
+    [http.client.IncompleteRead(b'{"success"'), ConnectionResetError("reset by peer")],
+)
+def test_connection_lost_while_reading_raises_a_readable_error(error):
+    with mock.patch("fast_trade.assetfeed._urlopen", return_value=BrokenResponse(error)):
+        with pytest.raises(RuntimeError, match="AssetFeed request failed"):
+            AssetFeedClient(api_key="k").mentions("bitcoin")
+
+
+def test_server_closing_without_an_answer_raises_a_readable_error():
+    error = http.client.RemoteDisconnected("Remote end closed connection without response")
+
+    with mock.patch("fast_trade.assetfeed._urlopen", side_effect=error):
+        with pytest.raises(RuntimeError, match="AssetFeed request failed"):
+            AssetFeedClient(api_key="k").mentions("bitcoin")
+
+
+def test_unreadable_error_body_still_reports_the_status():
+    error = HTTPError("https://example.test", 429, "Too Many Requests", {}, BrokenResponse(ConnectionResetError()))
+
+    with mock.patch("fast_trade.assetfeed._urlopen", side_effect=error):
+        with pytest.raises(RuntimeError, match="HTTP 429"):
+            AssetFeedClient(api_key="k").mentions("bitcoin")
+
+
+@pytest.mark.parametrize("body", [b"\xff\xfe\x00", b'{"success": true, "data": ' + b"1" * 5000 + b"}"])
+def test_undecodable_response_raises_a_readable_error(body):
+    with mock.patch("fast_trade.assetfeed._urlopen", return_value=FakeResponse(body)):
+        with pytest.raises(RuntimeError, match="not valid JSON"):
+            AssetFeedClient(api_key="k").mentions("bitcoin")
+
+
+@pytest.mark.parametrize("value", ["1e400", "NaN", "Infinity", "-Infinity", "1" + "0" * 400, "-5", "true"])
+def test_impossible_counts_are_null(value):
+    body = (
+        '{"success": true, "data": {"series": ['
+        f'{{"date": "2026-01-01", "value": {value}}}, {{"date": "2026-01-02", "value": 7}}]}}}}'
+    ).encode()
+
+    with mock.patch("fast_trade.assetfeed._urlopen", return_value=FakeResponse(body)):
+        frame = AssetFeedClient(api_key="k").mentions("bitcoin")
+
+    assert frame["mentions"].to_list() == [None, 7.0]

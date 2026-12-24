@@ -1,4 +1,5 @@
 import datetime
+import http.client
 import json
 import os
 from typing import Any, Dict, List, Mapping, Optional
@@ -15,6 +16,8 @@ Params = Mapping[str, Any]
 
 MENTIONS_COL = "mentions"
 DEFAULT_DAYS = 7
+# A daily count outside 0..this is not believable and is left null.
+MAX_DAILY_MENTIONS = 10**9
 
 
 class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
@@ -76,9 +79,12 @@ class AssetFeedClient:
         req = urllib.request.Request(url, headers=headers)
         try:
             with _urlopen(req, timeout=timeout or self.timeout) as resp:
-                payload = resp.read().decode("utf-8")
+                payload = resp.read()
         except urllib.error.HTTPError as exc:
-            body = exc.read().decode("utf-8", errors="replace")
+            try:
+                body = exc.read().decode("utf-8", errors="replace")
+            except (OSError, http.client.HTTPException):
+                body = exc.reason
             raise RuntimeError(
                 f"AssetFeed request failed with HTTP {exc.code}: {body}"
             ) from exc
@@ -90,12 +96,18 @@ class AssetFeedClient:
             raise RuntimeError(
                 f"AssetFeed request timed out for {url}"
             ) from exc
+        except (OSError, http.client.HTTPException) as exc:
+            # The connection dropped before or while the body was read.
+            raise RuntimeError(
+                f"AssetFeed request failed for {url}: {type(exc).__name__}: {exc}"
+            ) from exc
 
         try:
-            data = json.loads(payload)
-        except json.JSONDecodeError as exc:
+            data = json.loads(payload.decode("utf-8"))
+        except ValueError as exc:
+            # Bad JSON, bad UTF-8 or an integer too long to parse.
             raise RuntimeError(
-                f"AssetFeed response was not valid JSON for {url}: {exc.msg}"
+                f"AssetFeed response was not valid JSON for {url}: {getattr(exc, 'msg', exc)}"
             ) from exc
         if not isinstance(data, dict):
             raise RuntimeError(f"AssetFeed response for {url} was not a JSON object")
@@ -154,7 +166,9 @@ def _mentions_frame(series: Any) -> pl.DataFrame:
             raise RuntimeError("AssetFeed mentions series has a malformed row")
         value = row.get("value")
         dates.append(row["date"])
-        values.append(float(value) if isinstance(value, (int, float)) else None)
+        # type() leaves out booleans; the range check also rejects NaN and infinity.
+        usable = type(value) in (int, float) and 0 <= value <= MAX_DAILY_MENTIONS
+        values.append(float(value) if usable else None)
 
     return pl.DataFrame(
         {DATE_COL: dates, MENTIONS_COL: values},
