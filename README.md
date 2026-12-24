@@ -293,7 +293,7 @@ The same helper is available to agents as the MCP tool `fxmacrodata_macro_contex
 ## AssetFeed mentions
 
 `add_mentions_column` adds a `mentions` column with the daily number of mentions of a coin
-(from the [AssetFeed](https://assetfeed.com) `get_chart_data` API) to a Polars dataframe, so a
+(from the [AssetFeed](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=fast-trade) `get_chart_data` API) to a Polars dataframe, so a
 strategy can use it in its rules. Set `ASSETFEED_API_KEY`, or pass a `client=AssetFeedClient(api_key=...)`.
 
 ```python
@@ -315,9 +315,11 @@ exit:
 ```
 
 The data is daily (UTC), so every bar of a day carries that day's count. Days the API does not
-cover (older than `days`) are null and never give a signal. `days` is 7 by default. The API
-counts the current UTC day up to now, so that last, incomplete day is dropped and today's bars stay null; pass
-`include_today=True` to keep it. A day's count is also only known when the day ends, so on
+cover (older than `days`) are null and never give a signal. `days` is 7 by default. A free
+key gives 7 days of history, not 90, so on a longer backtest the older bars are null. Its data
+also runs late: the newest day can be the day before yesterday, and later bars are null. If the
+series includes the current UTC day, that unfinished day is dropped; pass `include_today=True`
+to keep it. A day's count is only known when the day ends, so on
 intraday bars pass `lag_days=1` to give each bar the previous day's count. Keep `freq` equal
 to the bar size of the dataframe, as with any `column` datapoint.
 

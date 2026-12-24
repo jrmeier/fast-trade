@@ -193,9 +193,10 @@ def add_mentions_column(
     column. Bars on days the series does not cover (older than ``days``) are
     null and never produce a signal.
 
-    The API counts the current UTC day up to now, so its last point is
-    incomplete and would change from one call to the next. It is dropped by
-    default, which leaves today's bars null; ``include_today=True`` keeps it.
+    Data can run late (with a free key the newest day can be the day before
+    yesterday), and bars after the last day returned are null. If the series
+    includes the current UTC day, that point is still being counted and is
+    dropped by default; ``include_today=True`` keeps it.
 
     The count of a day is only complete once the day is over. On intraday bars
     ``lag_days=0`` lets early bars see the whole day's count, so use
@@ -206,7 +207,7 @@ def add_mentions_column(
     df: DataFrame with a ``date`` column (UTC)
     identifier: asset identifier AssetFeed knows, e.g. ``"BTC"``
     asset_class: AssetFeed asset class, ``"crypto"`` by default
-    days: window to fetch, 7 by default; the API also takes 30, 90 or 365
+    days: window to fetch, 7 by default, which is all a free key gives
     lag_days: shift the counts this many days forward before joining
     include_today: keep the incomplete count of the current UTC day (dropped by default)
     column: name of the new column
