@@ -16,6 +16,8 @@ Params = Mapping[str, Any]
 
 MENTIONS_COL = "mentions"
 DEFAULT_DAYS = 7
+# The windows the API accepts; how far back a key can go depends on the key.
+ALLOWED_DAYS = (3, 7, 14, 30, 90, 180, 365)
 # A daily count outside 0..this is not believable and is left null.
 MAX_DAILY_MENTIONS = 10**9
 
@@ -30,6 +32,25 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
 def _urlopen(request: urllib.request.Request, timeout: float):
     # A 3xx response surfaces as urllib.error.HTTPError instead of being followed.
     return urllib.request.build_opener(_NoRedirectHandler).open(request, timeout=timeout)
+
+
+def _refusal(status: int, body: str) -> Optional[str]:
+    """A plain explanation for the refusals a user can act on, ``None`` for any other error."""
+    try:
+        code = json.loads(body)["error"]["code"]
+    except (ValueError, KeyError, TypeError):
+        code = None
+    if status == 401:
+        return "the API key was not accepted. Check ASSETFEED_API_KEY."
+    if code == "tier_restricted":
+        return "this key does not include that many days, use 7 or fewer."
+    if code in ("credits_exhausted", "insufficient_credits", "member_limit_reached"):
+        return "this key has no requests left for now. Try again later or check the key in your AssetFeed account."
+    if status == 429:
+        return "too many requests with this key for now. Wait a while and try again."
+    if status == 403:
+        return "this key is not allowed to read this data. Check the key in your AssetFeed account."
+    return None
 
 
 def _check_api_key(api_key: str) -> None:
@@ -85,6 +106,9 @@ class AssetFeedClient:
                 body = exc.read().decode("utf-8", errors="replace")
             except (OSError, http.client.HTTPException):
                 body = exc.reason
+            explanation = _refusal(exc.code, str(body))
+            if explanation:
+                raise RuntimeError(f"AssetFeed: {explanation} (HTTP {exc.code})") from None
             raise RuntimeError(
                 f"AssetFeed request failed with HTTP {exc.code}: {body}"
             ) from exc
@@ -128,6 +152,9 @@ class AssetFeedClient:
         days: Optional[int] = DEFAULT_DAYS,
     ) -> Dict[str, Any]:
         """Return the ``data`` object of ``GET get_chart_data`` (series, unit, days, ...)."""
+        if days is not None and days not in ALLOWED_DAYS:
+            allowed = ", ".join(str(value) for value in ALLOWED_DAYS)
+            raise ValueError(f"AssetFeed: days must be one of {allowed}")
         params: Dict[str, Any] = {
             "class": asset_class,
             "identifier": identifier,
@@ -207,7 +234,8 @@ def add_mentions_column(
     df: DataFrame with a ``date`` column (UTC)
     identifier: asset identifier AssetFeed knows, e.g. ``"BTC"``
     asset_class: AssetFeed asset class, ``"crypto"`` by default
-    days: window to fetch, 7 by default, which is all a free key gives
+    days: window to fetch, 7 by default (all a free key gives). With a key that
+        includes a longer history pass 14, 30, 90, 180 or 365
     lag_days: shift the counts this many days forward before joining
     include_today: keep the incomplete count of the current UTC day (dropped by default)
     column: name of the new column

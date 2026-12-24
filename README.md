@@ -316,7 +316,10 @@ exit:
 
 The data is daily (UTC), so every bar of a day carries that day's count. Days the API does not
 cover (older than `days`) are null and never give a signal. `days` is 7 by default. A free
-key gives 7 days of history, not 90, so on a longer backtest the older bars are null. Its data
+key gives 7 days of history, not 90, so on a longer backtest the older bars are null. If your
+key includes a longer history, pass it as `days=30`, `90`, `180` or `365` (3 and 14 work too).
+When the key cannot serve a request (too many days, no requests left, not accepted), the call
+stops with a `RuntimeError` that says which and what to do. The data
 also runs late: the newest day can be the day before yesterday, and later bars are null. If the
 series includes the current UTC day, that unfinished day is dropped; pass `include_today=True`
 to keep it. A day's count is only known when the day ends, so on

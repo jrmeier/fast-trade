@@ -132,7 +132,7 @@ def test_request_wraps_http_errors():
     )
 
     with mock.patch("fast_trade.assetfeed._urlopen", side_effect=error):
-        with pytest.raises(RuntimeError, match="HTTP 403: .*tier_restricted"):
+        with pytest.raises(RuntimeError, match="does not include that many days, use 7 or fewer"):
             AssetFeedClient(api_key="k").mentions("BTC", days=365)
 
 
@@ -440,3 +440,49 @@ def test_impossible_counts_are_null(value):
         frame = AssetFeedClient(api_key="k").mentions("bitcoin")
 
     assert frame["mentions"].to_list() == [None, 7.0]
+
+
+@pytest.mark.parametrize(
+    "status, code, message",
+    [
+        (401, "invalid_api_key", "the API key was not accepted"),
+        (403, "tier_restricted", "use 7 or fewer"),
+        (403, "waitlist_access_required", "not allowed to read this data"),
+        (429, "credits_exhausted", "no requests left for now"),
+        (429, "insufficient_credits", "no requests left for now"),
+        (429, "member_limit_reached", "no requests left for now"),
+        (429, "rate_limited", "too many requests with this key"),
+    ],
+)
+def test_refusals_say_what_happened_without_the_server_text(status, code, message):
+    body = json.dumps({"success": False, "error": {"code": code, "message": "server wording"}})
+    error = HTTPError("https://example.test", status, "Refused", {}, io.BytesIO(body.encode()))
+
+    with mock.patch("fast_trade.assetfeed._urlopen", side_effect=error):
+        with pytest.raises(RuntimeError, match=message) as excinfo:
+            AssetFeedClient(api_key="test-key").mentions("BTC", days=30)
+
+    assert "server wording" not in str(excinfo.value)
+    assert "test-key" not in str(excinfo.value)
+    assert excinfo.value.__suppress_context__
+
+
+def test_a_longer_window_is_passed_on_to_the_api():
+    captured = {}
+
+    def fake_urlopen(request, timeout):
+        captured["url"] = request.full_url
+        return FakeResponse(chart_body([]))
+
+    with mock.patch("fast_trade.assetfeed._urlopen", side_effect=fake_urlopen):
+        AssetFeedClient(api_key="test-key").mentions("BTC", days=365)
+
+    assert captured["url"].endswith("&days=365")
+
+
+def test_a_window_the_api_does_not_have_is_refused_before_any_request():
+    with mock.patch("fast_trade.assetfeed._urlopen") as urlopen:
+        with pytest.raises(ValueError, match="days must be one of 3, 7, 14, 30, 90, 180, 365"):
+            AssetFeedClient(api_key="test-key").mentions("BTC", days=60)
+
+    urlopen.assert_not_called()
